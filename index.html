@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FloofyTech Portal</title>
+<meta name="description" content="FloofyTech is a fun, creative web portal full of experiments, projects, and floofy chaos. Come explore and have fun!">
+<!-- hello from the code -->
+<!-- Fix wolf emoji rendering -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji" rel="stylesheet">
+
+<style>
+body{
+  margin:0;
+  font-family:monospace;
+  color:white;
+  overflow:hidden;
+
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+  background:#5b2f3f;
+  position:relative;
+
+  opacity:0;
+  transition:opacity 0.5s ease;
+}
+
+body.loaded{
+  opacity:1;
+}
+
+/* BACKGROUND CANVAS */
+#bg{
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  z-index:-1;
+}
+
+/* CONTENT */
+.container{
+  text-align:center;
+  max-width:800px;
+  width:100%;
+}
+
+h1{
+  margin-bottom:10px;
+  text-shadow:0 0 10px #0ff;
+}
+
+.warning{
+  color:#01ff65;
+  margin-bottom:25px;
+  font-size:14px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));
+  gap:15px;
+  justify-content:center;
+  max-width:650px;
+  margin:0 auto 25px auto;
+}
+
+/* BUTTONS + SHIMMER */
+.grid a{
+  display:block;
+  padding:15px;
+  background:rgba(20,20,20,0.85);
+  border-radius:10px;
+  text-decoration:none;
+  color:white;
+  transition:0.2s;
+  backdrop-filter:blur(4px);
+  text-align:center;
+  position:relative;
+  overflow:hidden;
+}
+
+.grid a:hover{
+  background:#0ff;
+  color:black;
+  transform:scale(1.03);
+}
+
+/* shimmer corners */
+.grid a::before, .grid a::after{
+  content:"";
+  position:absolute;
+  width:12px;
+  height:12px;
+  background:linear-gradient(45deg, rgba(255,255,255,0.6), rgba(0,255,255,0.8));
+  opacity:0;
+  transition:opacity 0.3s;
+  pointer-events:none;
+  filter:blur(1px);
+}
+
+.grid a::before{
+  top:0;
+  left:0;
+  border-radius:0 0 10px 0;
+}
+
+.grid a::after{
+  bottom:0;
+  right:0;
+  border-radius:10px 0 0 0;
+}
+
+.grid a:hover::before,
+.grid a:hover::after{
+  opacity:1;
+}
+
+.main-site{
+  display:inline-block;
+  padding:15px 25px;
+  background:#550000;
+  border-radius:10px;
+  text-decoration:none;
+  color:white;
+  font-weight:bold;
+}
+
+.main-site:hover{
+  background:#ff0000;
+}
+
+/* FOOTNOTE */
+.footnote{
+  position:fixed;
+  bottom:8px;
+  right:8px;
+  font-size:12px;
+  opacity:0.7;
+  color:#0ff;
+  text-shadow:0 0 5px #0ff;
+  font-family:monospace;
+  cursor:pointer;
+}
+
+/* --- Lyd‑AI Widget Styles --- */
+#floofy-widget {
+  position: fixed;
+  bottom: 85px;
+  right: 25px;
+  z-index: 999999;
+  font-family: "Noto Color Emoji", system-ui, sans-serif;
+}
+
+#floofy-btn {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  background: radial-gradient(circle at 30% 30%, #38bdf8, #0ea5e9, #0f172a);
+  box-shadow: 0 0 25px #38bdf8aa, 0 0 60px #22c55e55;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  color: #ffffff;
+  position: relative;
+  overflow: hidden;
+  transition: 0.2s;
+}
+
+#floofy-btn:hover {
+  transform: scale(1.1) rotate(3deg);
+  box-shadow: 0 0 40px #38bdf8ff, 0 0 80px #22c55eff;
+}
+
+#floofy-panel {
+  width: 340px;
+  height: 500px;
+  background: #020617;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 16px;
+  box-shadow: 0 0 40px rgba(0,0,0,0.6);
+  position: absolute;
+  bottom: 80px;
+  right: 0;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#floofy-header {
+  padding: 10px 14px;
+  background: linear-gradient(135deg, #0ea5e9, #22c55e);
+  color: #0f172a;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+#floofy-header img {
+  width: 22px;
+  height: 22px;
+}
+
+#floofy-sub {
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+#floofy-chat {
+  flex: 1;
+  padding: 10px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #e5e7eb;
+  font-size: 14px;
+}
+
+.floofy-msg {
+  padding: 8px 10px;
+  border-radius: 10px;
+  max-width: 80%;
+  white-space: pre-wrap;
+}
+
+.floofy-user {
+  align-self: flex-end;
+  background: rgba(34, 197, 94, 0.15);
+  border: 1px solid rgba(34, 197, 94, 0.4);
+}
+
+.floofy-lyd {
+  align-self: flex-start;
+  background: rgba(56, 189, 248, 0.15);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+}
+
+.floofy-system {
+  align-self: center;
+  font-size: 11px;
+  color: #9ca3af;
+  opacity: 0.9;
+}
+
+#floofy-input-row {
+  padding: 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.3);
+  display: flex;
+  gap: 6px;
+}
+
+#floofy-input {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.5);
+  background: #0f172a;
+  color: #e5e7eb;
+  font-size: 13px;
+}
+
+#floofy-send {
+  padding: 0 14px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #38bdf8, #22c55e);
+  color: #0f172a;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+/* --- Header buttons + Teach panel --- */
+#floofy-header > div:first-child{ flex:1; }
+.floofy-hbtn{
+  border:none; cursor:pointer; border-radius:999px;
+  padding:5px 10px; font-size:12px; font-weight:600;
+  background:rgba(15,23,42,0.25); color:#0f172a;
+}
+.floofy-hbtn.active{ background:#0f172a; color:#22c55e; }
+#floofy-teach{
+  position:absolute; inset:0; z-index:5;
+  background:#020617; color:#e5e7eb; font-size:13px;
+  display:none; flex-direction:column; gap:8px; padding:12px; overflow-y:auto;
+}
+#floofy-teach .ft-title{ font-weight:700; font-size:15px; color:#38bdf8; }
+#floofy-teach .ft-note{ font-size:11px; color:#9ca3af; }
+#ft-text{
+  width:100%; box-sizing:border-box; min-height:70px; resize:vertical;
+  padding:8px; border-radius:10px; background:#0f172a; color:#e5e7eb;
+  border:1px solid rgba(148,163,184,0.5); font-family:inherit; font-size:13px;
+}
+#floofy-teach .ft-row{ display:flex; gap:6px; }
+#floofy-teach .ft-row button, .ft-del{
+  border:none; border-radius:999px; cursor:pointer; font-weight:600; font-size:12px;
+  padding:7px 14px; background:linear-gradient(135deg,#38bdf8,#22c55e); color:#0f172a;
+}
+.ft-item{
+  display:flex; gap:8px; align-items:flex-start; padding:6px 8px; border-radius:8px;
+  background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3);
+}
+.ft-item span{ flex:1; word-break:break-word; }
+.ft-del{ padding:3px 8px; background:#7f1d1d; color:#fff; }
+html.mobile #ft-text{ font-size:16px; }
+html.mobile .floofy-hbtn{ padding:7px 10px; }
+
+.floofy-msg a{ color:#7dd3fc; text-decoration:underline; font-weight:600; }
+.floofy-msg a:active{ color:#22c55e; }
+
+/* BOTTOM LEFT IMAGE */
+.corner-image{
+  position:fixed;
+  bottom:8px;
+  left:8px;
+  max-width:450px;
+  height:auto;
+  z-index:10;
+  pointer-events:none;
+}
+
+/* --- MOBILE MODE (class added by JS detection) --- */
+html.mobile body{
+  display:block;
+  height:auto;
+  min-height:100vh;
+  min-height:100dvh;
+  overflow-x:hidden;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  padding:20px 12px calc(120px + env(safe-area-inset-bottom, 0px));
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent;
+}
+html.mobile h1{
+  font-size:1.35rem;
+  line-height:1.3;
+}
+html.mobile .warning{
+  font-size:13px;
+  margin-bottom:18px;
+}
+html.mobile .grid{
+  grid-template-columns:1fr;
+  gap:10px;
+  max-width:100%;
+}
+html.mobile .grid a{
+  min-height:48px;
+  padding:12px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:15px;
+  backdrop-filter:none;
+  background:rgba(20,20,20,0.92);
+}
+/* no sticky hover on touch; use press feedback instead */
+html.mobile .grid a:hover{
+  background:rgba(20,20,20,0.92);
+  color:white;
+  transform:none;
+}
+html.mobile .grid a:active{
+  background:#0ff;
+  color:black;
+}
+html.mobile .grid a:hover::before,
+html.mobile .grid a:hover::after{
+  opacity:0;
+}
+html.mobile .main-site{
+  display:block;
+  padding:15px;
+  box-sizing:border-box;
+}
+html.mobile .corner-image{
+  display:none;
+}
+html.mobile .footnote{
+  font-size:11px;
+  bottom:calc(8px + env(safe-area-inset-bottom, 0px));
+}
+html.mobile #floofy-widget{
+  bottom:calc(40px + env(safe-area-inset-bottom, 0px));
+  right:14px;
+}
+html.mobile #floofy-btn{
+  width:56px;
+  height:56px;
+  font-size:30px;
+}
+html.mobile #floofy-btn:hover{
+  transform:none;
+}
+html.mobile #floofy-panel{
+  position:fixed;
+  left:8px;
+  right:8px;
+  bottom:calc(110px + env(safe-area-inset-bottom, 0px));
+  width:auto;
+  height:min(70vh, 500px);
+  height:min(70dvh, 500px);
+}
+/* 16px inputs stop iOS from zooming the page on focus */
+html.mobile #floofy-input{
+  font-size:16px;
+  padding:10px 12px;
+}
+html.mobile #floofy-send{
+  min-height:40px;
+  padding:0 16px;
+  font-size:14px;
+}
+html.mobile #floofy-chat{
+  font-size:15px;
+}
+html.mobile .floofy-msg{
+  max-width:90%;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="bg"></canvas>
+<img src="IMG_20261114_144608.jpg" alt="Floofytech mascot" class="corner-image">
+<link rel="icon" type="image/png" href="/favcon.png">
+
+<div class="container">
+  <h1>welcome to the FloofyTech webportal :)</h1>
+  <div class="warning">JUST HAVE FUN ITS NOT ALL SERIOUS! ok?</div>
+
+  <div class="grid">
+    <a href="a-a-a-test.html">A A A Test</a>
+    <a href="df2.html">Dark Floof 2</a>
+    <a href="darkfloof.html">Dark Floof</a>
+    <a href="husky-minigun-mayham.html">Husky Minigun Mayhem</a>
+    <a href="neongrid.html">Neon Grid</a>
+    <a href="wall.html">Wall</a>
+    <a href="numasfuk-interpreter.html">NUMASFUK Interpreter</a>
+    <a href="husky-pong.html">husky-pong</a>
+    <a href="https://github.com/floofytech-open-sourse-projects?tab=repositories">our things</a>
+    <a href="what-is-lydia.html">What is Lydia?</a>
+    <a href="df3.html">dark-floof-3</a>
+    <a href="df4.html">dark-floof-4</a>
+    <a href="df_judgment_day.html">dark floof judgment day</a>
+    <a href="https://archive.org/details/floof-os" target="_blank">Install FloofOS</a>
+    <a href="https://archive.org/details/floofos-2" target="_blank">Install FloofOS-2</a>
+    <a href="Lyd-ai.html">lyd-AI</a>
+    <a href="Husky-postal-service.html">husky postal service</a>
+    <a href="Bossy-floof.html">bossy floof</a>
+    <a href="FloofOS-sim.html">FloofOS simulator</a>
+    <a href="Ruff-ruff-rally.html">RUFF RUFF RALLY</a>
+    <a href="Huskies-VS-Cats.html">Huskies VS Cats</a>
+    <a href="FloofyTech-tycoon.htm">FloofyTech tycoon</a>
+    <a href="Husky-treat-smash.htm">husky treat smash</a>
+    <a href="Husky-Command.htm">husky command</a>
+    <a href="Floofykart.htm">floofy kart</a>
+    <a href="Factory-of-floof.htm">factory of floof</a>
+    <a href="Husky-soap-oprea.htm">husky soap oprea</a>
+    <a href="Husky Stack.html">husky stack</a>
+    <a href="Husky-havoc-VR.htm">husky havoc VR</a>
+    <a href="Husky-blocks.htm">husky blocks</a>
+    <a href="Vr-pups.htm">VR-PUPS</a>
+    <a href="Alone-Alive-and-Aware.htm">Alone Alive and Aware</a>
+    <a href="dogpen-home.html">Dogpen</a>
+    <a href="dark-floof-5.html">dark floof v</a>
+    <a href="https://play.google.com/store/apps/details?id=co.ivdigital.cogito">play our new game made with IVDIGITAL (android)</a>
+    <a href="https://testflight.apple.com/join/ntdXx6AN">play our new game made with IVDIGITAL (ios testing)</a>
+    <a href="https://github.com/floofytech-open-sourse-projects/Add-anything-here">add literally anything</a>
+  </div>
+
+  <a class="main-site" href="https://sites.google.com/view/floofytech-webportal" target="_blank">
+    Go to Main Site (UNSTABLE)
+  </a>
+</div>
+
+<div class="footnote" id="lydia-foot">join the Lydia fanclub</div>
+
+<noscript>
+  <pre>
+ / \__
+(    @\___
+ /         O
+/   (_____/
+/_____/   U
+
+NOSCRIPT HUSKY: ONLY BOTS AND ANCIENT BROWSERS SEE THIS.
+    go twiddle your thumbs this needs JavaScript
+  </pre>
+</noscript>
+
+<!-- Lyd‑AI Widget -->
+<div id="floofy-widget"></div>
+
+<script>
+window.onload = () => document.body.classList.add("loaded");
+
+/* --- MOBILE DETECTION --- */
+const mobileQuery = window.matchMedia("(max-width: 768px), (pointer: coarse)");
+const uaMobile =
+  /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) ||
+  (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); // iPadOS
+let isMobile = false;
+
+function updateMobile() {
+  isMobile = uaMobile || mobileQuery.matches;
+  document.documentElement.classList.toggle("mobile", isMobile);
+}
+updateMobile();
+if (mobileQuery.addEventListener) mobileQuery.addEventListener("change", updateMobile);
+else mobileQuery.addListener(updateMobile);
+window.addEventListener("resize", updateMobile);
+
+/* BACKGROUND GRID */
+const canvas = document.getElementById("bg");
+const ctx = canvas.getContext("2d");
+
+function resize(){
+  canvas.width = innerWidth;
+  canvas.height = innerHeight;
+}
+resize();
+window.addEventListener("resize", resize);
+
+let offset = 0;
+const colors = ["#800080", "#0b2f0f", "#0000ff", "#ff8000"];
+const cycleDuration = 120000;
+
+function lerpColor(a, b, t) {
+  const ah = parseInt(a.slice(1), 16),
+        bh = parseInt(b.slice(1), 16);
+  const ar = (ah >> 16) & 0xff,
+        ag = (ah >> 8) & 0xff,
+        ab = ah & 0xff;
+  const br = (bh >> 16) & 0xff,
+        bg = (bh >> 8) & 0xff,
+        bb = bh & 0xff;
+  const rr = Math.round(ar + (br-ar)*t);
+  const rg = Math.round(ag + (bg-ag)*t);
+  const rb = Math.round(ab + (bb-ab)*t);
+  return `rgb(${rr},${rg},${rb})`;
+}
+
+function getCurrentColor() {
+  const now = Date.now() % cycleDuration;
+  const t = now / cycleDuration * colors.length;
+  const index = Math.floor(t);
+  const nextIndex = (index + 1) % colors.length;
+  return lerpColor(colors[index], colors[nextIndex], t - index);
+}
+
+function draw(){
+  ctx.fillStyle = "rgba(0,0,0,0.25)";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  ctx.lineWidth = isMobile ? 1 : 2;
+  const currentColor = getCurrentColor();
+  ctx.strokeStyle = currentColor;
+
+  const spacing = isMobile ? 60 : 40; // fewer lines = smoother on phones
+  offset += 0.5;
+
+  for(let x=-spacing; x<canvas.width+spacing; x+=spacing){
+    ctx.beginPath();
+    ctx.moveTo(x + (offset % spacing), 0);
+    ctx.lineTo(x + (offset % spacing), canvas.height);
+    ctx.stroke();
+  }
+
+  for(let y=-spacing; y<canvas.height+spacing; y+=spacing){
+    ctx.beginPath();
+    ctx.moveTo(0, y + (offset % spacing));
+    ctx.lineTo(canvas.width, y + (offset % spacing));
+    ctx.stroke();
+  }
+
+  requestAnimationFrame(draw);
+}
+draw();
+
+/* --- Lydia Fanclub Token --- */
+const foot = document.getElementById("lydia-foot");
+if (localStorage.getItem("lydiaFanclub") === "member") {
+  foot.textContent = "Lydia fanclub member";
+}
+foot.addEventListener("click", () => {
+  localStorage.setItem("lydiaFanclub", "member");
+  foot.textContent = "thanks for joining";
+  foot.style.textShadow = "0 0 12px #0ff";
+  setTimeout(() => {
+    foot.textContent = "Lydia fanclub member";
+    foot.style.textShadow = "0 0 5px #0ff";
+  }, 2000);
+});
+
+/* --- Lyd‑AI Widget Logic --- */
+const widget = document.getElementById("floofy-widget");
+widget.innerHTML = `
+  <button id="floofy-btn">🐺</button>
+  <div id="floofy-panel">
+    <div id="floofy-header">
+      <div>
+       🐺 • Lyd‑AI • FloofyTech
+        <div id="floofy-sub">FloofyTech Assistant</div>
+      </div>
+      <button id="floofy-teach-btn" class="floofy-hbtn" title="Teach Lyd‑AI new facts">🎓 Teach</button>
+      <button id="floofy-lite-btn" class="floofy-hbtn" title="Switch between full AI and instant lite mode">⚡ Lite</button>
+    </div>
+    <div id="floofy-chat"></div>
+    <div id="floofy-teach">
+      <div class="ft-title">🎓 Teach Lyd‑AI</div>
+      <div class="ft-note">Write a fact in a full sentence. Lyd‑AI remembers it on this device and uses it when a question matches. You can also type "remember: ..." in the chat.</div>
+      <textarea id="ft-text" maxlength="300" placeholder="e.g. Husky Pong is a pong game where you play as a husky."></textarea>
+      <div class="ft-row"><button id="ft-add">Add fact</button><button id="ft-close">Done</button></div>
+      <div id="ft-list"></div>
+    </div>
+    <div id="floofy-input-row">
+      <input id="floofy-input" placeholder="Ask Lyd‑AI…">
+      <button id="floofy-send">Send</button>
+    </div>
+  </div>
+`;
+
+const btn   = document.getElementById("floofy-btn");
+const panel = document.getElementById("floofy-panel");
+const chat  = document.getElementById("floofy-chat");
+const input = document.getElementById("floofy-input");
+const send  = document.getElementById("floofy-send");
+
+let pipe = null;
+let busy = false;
+let fallbackMode = false;
+
+/* Lite mode: simple husky replies used when the AI model can't be downloaded */
+const LITE_RULES = [
+  [/\b(hi|hello|hey|yo|sup|howdy|hiya)\b/, [
+    "WOOF! Hello hooman!", "*zoomies* Hey hey hey!", "Hi! Tail wagging at maximum speed.",
+    "Hello! I was just staring at a wall. Perfect timing."]],
+  [/how are you|how's it going|hows it going|you ok|you good/, [
+    "Floofy and fluffy, thanks! How are you?", "Peak husky energy. Zero regrets.",
+    "Great! Somebody said the word 'walk' earlier and I'm still not over it."]],
+  [/who are you|what are you|your name|who made you|who built you/, [
+    "I'm Lyd-AI, the FloofyTech husky assistant. Lite mode right now, but still floofy.",
+    "Lyd-AI! Part husky, part code, all chaos."]],
+  [/what can you do|\bhelp\b|commands|what do you know/, [
+    "I can point you at games, FloofOS, Dogpen, our GitHub and more. Just ask!",
+    "Ask me about games, FloofOS, Lydia, or the FloofyTech projects."]],
+  [/floofos|floof os|\bos\b|operating system/, [
+    "FloofOS is our own OS project! Use the Install FloofOS buttons on the portal.",
+    "There's FloofOS, FloofOS-2 and even a FloofOS simulator if you just want to poke around."]],
+  [/dogpen|dogpack|floofcell/, [
+    "Dogpen, DOGPACK and Floofcell are all part of the FloofyTech ecosystem. Check the portal links!",
+    "Dogpen has its own page on the portal. Go sniff around!"]],
+  [/lydia|\blyd\b|fanclub|fan club/, [
+    "Lydia is the heart of the FloofyTech fanclub. Click 'join the Lydia fanclub' in the corner!",
+    "Want to know more? Check the 'What is Lydia?' page on the portal."]],
+  [/dark ?floof/, [
+    "The Dark Floof series goes all the way up to Judgment Day and Dark Floof V. Start with Dark Floof 1!",
+    "Dark Floof 5 is the newest one. Dark Floof Judgment Day is a wild ride too."]],
+  [/minigun|mayhem|shoot|shooter/, [
+    "Husky Minigun Mayhem is exactly what it sounds like. Chaos with a minigun.",
+    "Try Husky Minigun Mayhem or Huskies VS Cats!"]],
+  [/race|racing|kart|rally|drive/, [
+    "Floofy Kart and Ruff Ruff Rally are your racing options. Go fast, bork loud!"]],
+  [/pong/, ["Husky Pong is on the portal. Beat the husky if you can."]],
+  [/tycoon|factory|idle|business/, [
+    "FloofyTech Tycoon and Factory of Floof are the management games. Build your floof empire!"]],
+  [/treat|snack|food|hungry|eat/, [
+    "Did somebody say treat?! Try Husky Treat Smash!", "Food? FOOD?! Where?!"]],
+  [/story|scary|horror|alone|alive|aware/, [
+    "Alone Alive and Aware is the one for the story fans. Bring a flashlight."]],
+  [/mail|post|delivery/, ["Husky Postal Service. Fast delivery, slightly chewed packages."]],
+  [/github|source|code|open ?source|repo/, [
+    "Our open source stuff lives on GitHub. Hit the 'our things' button on the portal!",
+    "Want to add something? There's an 'add literally anything' repo. Literally anything."]],
+  [/android|google play|\bios\b|iphone|testflight|ivdigital|cogito/, [
+    "We made a new game with IVDIGITAL! Android is on Google Play and iOS is in TestFlight testing. Links are on the portal."]],
+  [/install|download/, [
+    "FloofOS and FloofOS-2 are both on archive.org. Use the Install buttons on the portal."]],
+  [/game|play|bored|something fun|recommend/, [
+    "Try Husky Minigun Mayhem or Ruff Ruff Rally!", "Floofy Kart is a classic. Go play!",
+    "Dark Floof 5 is the newest in the series.", "Feeling brave? Dark Floof Judgment Day."]],
+  [/husky|dog|puppy|wolf|floof|fluff/, [
+    "Huskies are 90% fluff, 10% opinions, and 100% chaos.", "AWOOO! Floof appreciated.",
+    "Fun fact: a husky's tail is great for wagging and bad for dignity."]],
+  [/joke|funny|make me laugh/, [
+    "Why did the husky cross the road? To get to the zoomies on the other side.",
+    "What do you call a husky that does programming? A bork-end developer.",
+    "My code has zero bugs. Only squirrels."]],
+  [/love you|good bot|good boy|good girl|thank|thanks|cool|nice|awesome/, [
+    "*happy tail noises*", "Aww, thanks hooman!", "Best compliment of my day. Maybe my week."]],
+  [/stupid|dumb|bad bot|suck|useless/, [
+    "Ouch. I'm in lite mode, go easy on me!", "*sad husky eyes*"]],
+  [/real ai|smart|lite mode|why.*(dumb|simple)|model/, [
+    "I'm in lite mode because the full AI model couldn't download on this network. Refresh the page to try again!"]],
+  [/bye|goodbye|cya|see you|later|gtg/, [
+    "Bye hooman! *howls into the distance*", "See you! Don't forget to pet a husky."]]
+];
+
+const LITE_DEFAULTS = [
+  "*tilts head* ...woof?",
+  "I only know husky basics in lite mode. Ask about games, FloofOS or Lydia!",
+  "Bork! Try asking about FloofyTech stuff.",
+  "I didn't get that one. Ask me for a game recommendation!",
+  "*stares at you, then at the wall, then at you*"
+];
+
+function localReply(text) {
+  const t = text.toLowerCase();
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const best = scoreTaught(text);
+  if (best.length && best[0].s >= 2) return best[0].f;
+  for (const [re, replies] of LITE_RULES) {
+    if (re.test(t)) return pick(replies);
+  }
+  if (best.length) return best[0].f;
+  return pick(LITE_DEFAULTS);
+}
+
+/* --- Lyd-AI "training": facts the model is given (edit these freely!) --- */
+const BASE_PROMPT =
+  "You are Lyd-AI, the official FloofyTech husky assistant on the FloofyTech webportal. " +
+  "Personality: playful, chaotic husky energy, friendly. " +
+  "Rules: answer in 1 to 3 short sentences. Answer the question first, then add a little husky flavor. " +
+  "Base your answers on the facts you are given (in this message or marked 'Facts you can use'). If you do not know something, say so and suggest checking the portal. " +
+  "Never invent links, names, dates or features. When you mention a page or game, use its exact name from the facts.\n\n" +
+  "About FloofyTech: a fun, creative web portal full of experiments, games and projects. The tone is 'just have fun, it's not all serious'. " +
+  "The portal has a button for each project. Lydia has a fanclub (click 'join the Lydia fanclub' in the corner).\n\n" +
+  "Examples:\n" +
+  "User: hi\nAssistant: WOOF! Hello hooman! What do you want to explore?\n" +
+  "User: what games do you have?\nAssistant: Loads! Try Husky Minigun Mayhem, Ruff Ruff Rally or Floofy Kart. Zoomies guaranteed.";
+
+const KNOWLEDGE = [
+  [/game|play|fun|bored|recommend/, "Games on the portal: Husky Minigun Mayhem, Husky Pong, Ruff Ruff Rally, Huskies VS Cats, Floofy Kart, Husky Treat Smash, Husky Command, Husky Postal Service, Bossy Floof, FloofyTech Tycoon, Factory of Floof, Husky Soap Oprea, Alone Alive and Aware."],
+  [/dark ?floof/, "The Dark Floof series: Dark Floof, Dark Floof 2, Dark Floof 3, Dark Floof 4, Dark Floof Judgment Day and Dark Floof V (the newest)."],
+  [/floofos|floof os|operating system|\bos\b|install/, "FloofOS and FloofOS-2 are operating system projects you can install from archive.org using the Install buttons on the portal. There is also a FloofOS simulator page."],
+  [/lydia|\blyd\b|fanclub/, "Lydia has a page called 'What is Lydia?' on the portal and a fanclub. Click 'join the Lydia fanclub' in the bottom right corner to become a member. Lyd-AI is named after her."],
+  [/dogpen|dogpack|floofcell/, "Dogpen, DOGPACK and Floofcell are part of the FloofyTech ecosystem. Dogpen has its own page on the portal."],
+  [/github|source|code|open ?source|repo|add anything/, "FloofyTech's open source projects are on GitHub (the 'our things' button). There is also an 'add literally anything' repo where anyone can contribute."],
+  [/android|google play|ios|iphone|testflight|ivdigital|cogito|new game|mobile/, "FloofyTech made a new game with IVDIGITAL. It is on Google Play for Android and in TestFlight testing for iOS. Both links are on the portal."],
+  [/main site|website|google sites/, "The portal has a 'Go to Main Site' button. It is marked UNSTABLE, so it might act weird."],
+  [/numasfuk|interpreter|neon ?grid|wall|a a a/, "Other experiments on the portal: NUMASFUK Interpreter, Neon Grid, Wall and A A A Test."],
+  [/lyd-?ai|chatbot|\bai\b|model|who are you/, "Lyd-AI is the FloofyTech assistant. It runs fully in your browser, with no server, using a small open AI model."]
+];
+
+/* --- Taught facts (saved in this browser) --- */
+const TAUGHT_KEY = "lydTaught";
+let taught = [];
+try { taught = JSON.parse(localStorage.getItem(TAUGHT_KEY)) || []; } catch (e) {}
+function saveTaught() { try { localStorage.setItem(TAUGHT_KEY, JSON.stringify(taught)); } catch (e) {} }
+
+const STOP = new Set("the and for with that this you your what who how does can about tell are was has have its from not but all any".split(" "));
+function words(t) {
+  return (t.toLowerCase().match(/[a-z0-9']{3,}/g) || [])
+    .filter((w) => !STOP.has(w))
+    .map((w) => w.replace(/s$/, ""));
+}
+function scoreTaught(text) {
+  const q = new Set(words(text));
+  if (!q.size) return [];
+  return taught
+    .map((f) => ({ f, s: words(f).filter((w) => q.has(w)).length }))
+    .filter((x) => x.s > 0)
+    .sort((a, b) => b.s - a.s);
+}
+function addTaught(fact) {
+  fact = fact.trim().slice(0, 300);
+  if (!fact || taught.includes(fact)) return false;
+  taught.push(fact);
+  if (taught.length > 50) taught.shift();
+  saveTaught();
+  return true;
+}
+
+function getFacts(text) {
+  const t = text.toLowerCase();
+  const hits = KNOWLEDGE.filter(([re]) => re.test(t)).map(([, f]) => f);
+  const mine = scoreTaught(text).slice(0, 3).map((x) => x.f);
+  return [...mine, ...hits].slice(0, 4).join("\n");
+}
+
+const history = [
+  { role: "system", content: BASE_PROMPT }
+];
+
+/* --- Auto-link page names in Lyd-AI's replies (built from the portal buttons) --- */
+let linkRe = null;
+let linkMap = new Map();
+
+function buildLinks() {
+  const add = (name, href) => {
+    const n = name.toLowerCase().replace(/[?!.]+$/, "").trim();
+    if (n.length < 5 || !href) return;
+    if (!linkMap.has(n)) linkMap.set(n, href);
+    const spaced = n.replace(/-/g, " ");
+    if (!linkMap.has(spaced)) linkMap.set(spaced, href);
+  };
+  document.querySelectorAll(".grid a").forEach((a) => add(a.textContent, a.getAttribute("href")));
+  const find = (part) => {
+    const a = [...document.querySelectorAll(".grid a")].find((x) => (x.getAttribute("href") || "").includes(part));
+    return a ? a.getAttribute("href") : null;
+  };
+  add("lydia", find("what-is-lydia"));
+  add("google play", find("play.google.com"));
+  add("testflight", find("testflight"));
+  const main = document.querySelector(".main-site");
+  if (main) add("main site", main.getAttribute("href"));
+  if (!linkMap.size) return;
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const keys = [...linkMap.keys()].sort((a, b) => b.length - a.length).map(esc);
+  linkRe = new RegExp("\\b(" + keys.join("|") + ")\\b", "gi");
+}
+
+function linkify(text) {
+  const frag = document.createDocumentFragment();
+  if (!linkRe && !linkMap.size) buildLinks();
+  if (!linkRe) { frag.append(text); return frag; }
+  linkRe.lastIndex = 0;
+  let last = 0, m;
+  while ((m = linkRe.exec(text))) {
+    if (m.index > last) frag.append(text.slice(last, m.index));
+    const a = document.createElement("a");
+    a.href = linkMap.get(m[0].toLowerCase());
+    a.textContent = m[0];
+    a.target = "_blank";
+    a.rel = "noopener";
+    frag.append(a);
+    last = m.index + m[0].length;
+  }
+  frag.append(text.slice(last));
+  return frag;
+}
+
+function addMessage(role, text) {
+  const div = document.createElement("div");
+  if (role === "system") {
+    div.className = "floofy-msg floofy-system";
+  } else {
+    div.className = "floofy-msg " + (role === "assistant" ? "floofy-lyd" : "floofy-user");
+  }
+  if (role === "assistant") div.appendChild(linkify(text));
+  else div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+/* --- Teach panel + Lite button --- */
+const teachBtn = document.getElementById("floofy-teach-btn");
+const liteBtn  = document.getElementById("floofy-lite-btn");
+const teachBox = document.getElementById("floofy-teach");
+const teachTxt = document.getElementById("ft-text");
+const teachList = document.getElementById("ft-list");
+
+function renderTaught() {
+  teachList.innerHTML = "";
+  if (!taught.length) {
+    teachList.innerHTML = '<div class="ft-note">Nothing taught yet.</div>';
+    return;
+  }
+  taught.forEach((f, i) => {
+    const row = document.createElement("div");
+    row.className = "ft-item";
+    const span = document.createElement("span");
+    span.textContent = f;
+    const del = document.createElement("button");
+    del.className = "ft-del";
+    del.textContent = "✕";
+    del.onclick = () => { taught.splice(i, 1); saveTaught(); renderTaught(); };
+    row.append(span, del);
+    teachList.appendChild(row);
+  });
+}
+teachBtn.onclick = () => { renderTaught(); teachBox.style.display = "flex"; };
+document.getElementById("ft-close").onclick = () => { teachBox.style.display = "none"; };
+document.getElementById("ft-add").onclick = () => {
+  if (addTaught(teachTxt.value)) { teachTxt.value = ""; renderTaught(); }
+};
+
+/* Brain modes: normal (0.5B model), smart (1.5B model, needs WebGPU), lite (instant canned replies) */
+const HAS_GPU = !!navigator.gpu;
+let mode = "normal";
+try {
+  mode = localStorage.getItem("lydMode") || (localStorage.getItem("lydLite") === "1" ? "lite" : "normal");
+} catch (e) {}
+if (mode === "smart" && !HAS_GPU) mode = "normal";
+let liteMode = mode === "lite";
+let loadId = 0;
+let loadedMode = null;
+const MODES = HAS_GPU ? ["normal", "smart", "lite"] : ["normal", "lite"];
+const MODE_LABEL = { lite: "⚡ Lite", normal: "🐺 Normal", smart: "🧠 Smart" };
+
+function updateLiteBtn() {
+  liteBtn.textContent = MODE_LABEL[mode];
+  liteBtn.classList.toggle("active", mode !== "normal");
+  liteBtn.title = "Tap to change brain: Normal, Smart (bigger download, needs WebGPU) or Lite (instant)";
+}
+updateLiteBtn();
+if (liteMode) addMessage("assistant", "Lite mode is ON. Instant simple replies, no model download. Tap the brain button to change.");
+
+function setMode(next) {
+  mode = next;
+  liteMode = mode === "lite";
+  try { localStorage.setItem("lydMode", mode); } catch (e) {}
+  updateLiteBtn();
+  if (liteMode) {
+    loadId++; // cancel any download still in progress
+    addMessage("system", "Lite mode ON: instant simple replies.");
+    input.disabled = false;
+    send.disabled = false;
+    return;
+  }
+  fallbackMode = false;
+  if (pipe && loadedMode === mode) {
+    addMessage("system", MODE_LABEL[mode] + " brain active.");
+    input.disabled = false;
+    send.disabled = false;
+    return;
+  }
+  addMessage("system", mode === "smart"
+    ? "Smart mode: loading a bigger AI (about 1.2 GB the first time, then cached)…"
+    : "Loading the normal AI…");
+  if (pipe && pipe.dispose) { try { pipe.dispose(); } catch (e) {} }
+  pipe = null;
+  modelStarted = false;
+  startModel();
+}
+liteBtn.onclick = () => setMode(MODES[(MODES.indexOf(mode) + 1) % MODES.length]);
+
+let modelStarted = false;
+function startModel() {
+  if (modelStarted) return;
+  modelStarted = true;
+  initModel();
+}
+
+btn.onclick = () => {
+  const opening = panel.style.display !== "flex";
+  panel.style.display = opening ? "flex" : "none";
+  // On mobile, only download the AI model once the chat is opened
+  if (opening && !liteMode) startModel(); // no-op if already loading/loaded; retries after a failure
+};
+
+const LIB_URLS = [
+  "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/+esm",
+  "https://fastly.jsdelivr.net/npm/@huggingface/transformers@3.8.1/+esm",
+  "https://gcore.jsdelivr.net/npm/@huggingface/transformers@3.8.1/+esm",
+  "https://esm.run/@huggingface/transformers@3.8.1",
+  "https://esm.sh/@huggingface/transformers@3.8.1",
+  "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js",
+  "https://unpkg.com/@huggingface/transformers@3.8.1/dist/transformers.min.js"
+];
+// Where to download the model from, tried in order.
+// Add your own host here (it must mirror Hugging Face's layout:
+//   <host>onnx-community/Qwen2.5-0.5B-Instruct/resolve/main/<file>   and be CORS-enabled)
+const MODEL_HOSTS = [
+  null,                         // default: https://huggingface.co/
+  "https://hf.co/",             // Hugging Face short domain (helps if only huggingface.co is filtered)
+  "https://hf-mirror.com/",     // public mirror
+  // "https://models.your-site.com/",   <- your own bucket/CDN (R2, S3, B2...), uncomment and edit
+];
+
+// Test a host without editing the file: yoursite.com/?modelhost=https://example.com/
+(function () {
+  try {
+    const h = new URLSearchParams(location.search).get("modelhost");
+    if (h && /^https:\/\//.test(h)) MODEL_HOSTS.unshift(h.endsWith("/") ? h : h + "/");
+  } catch (e) {}
+})();
+
+async function loadLib(onStatus) {
+  let lastErr;
+  for (const url of LIB_URLS) {
+    try {
+      return await import(url);
+    } catch (e) {
+      console.warn("Library load failed:", url, e);
+      lastErr = e;
+    }
+  }
+  throw lastErr;
+}
+
+const MODEL_IDS = {
+  normal: "onnx-community/Qwen2.5-0.5B-Instruct",
+  smart:  "onnx-community/Qwen2.5-1.5B-Instruct"
+};
+
+async function initModel() {
+  const myId = ++loadId;
+  const wantMode = mode === "smart" ? "smart" : "normal";
+  send.disabled = true;
+  input.disabled = true;
+  addMessage("system", wantMode === "smart"
+    ? "Booting Lyd‑AI Smart… first load downloads about 1.2 GB (cached after that)."
+    : "Booting Lyd‑AI… first load downloads the model (about 500-800 MB, cached after that).");
+
+  const statusEl = chat.lastChild;
+  let lastPct = -1;
+  let stage = "library";
+  let loaded = null;
+
+  try {
+    const lib = await loadLib();
+    if (myId !== loadId) return;
+    const { pipeline, env } = lib;
+
+    stage = "model";
+    env.allowLocalModels = false;
+    env.useBrowserCache = true;
+
+    const devices = wantMode === "smart" ? ["webgpu"] : (HAS_GPU ? ["webgpu", "wasm"] : ["wasm"]);
+    let lastErr;
+
+    outer:
+    for (const host of MODEL_HOSTS) {
+      env.remoteHost = host || "https://huggingface.co/";
+      for (const device of devices) {
+        try {
+          loaded = await pipeline("text-generation", MODEL_IDS[wantMode], {
+            device,
+            dtype: device === "webgpu" ? "q4f16" : "q4",
+            progress_callback: (p) => {
+              if (myId === loadId && p.status === "progress" && p.total) {
+                const pct = Math.round(p.progress);
+                if (pct !== lastPct) {
+                  lastPct = pct;
+                  statusEl.textContent = `Downloading Lyd‑AI brain… ${pct}%`;
+                }
+              }
+            }
+          });
+          break outer;
+        } catch (e) {
+          console.warn("Model load failed:", host || "huggingface.co", device, e);
+          lastErr = e;
+          if (myId === loadId) statusEl.textContent = "Retrying a different way…";
+        }
+      }
+    }
+    if (myId !== loadId) return;
+    if (!loaded) throw lastErr;
+
+    pipe = loaded;
+    loadedMode = wantMode;
+    statusEl.remove();
+    addMessage("assistant", wantMode === "smart"
+      ? "Lyd‑AI Smart online. Big brain engaged. What do you need, hooman?"
+      : "Lyd‑AI online. Systems nominal. What do you need, hooman?");
+    input.disabled = false;
+    send.disabled = false;
+    if (!isMobile) input.focus();
+  } catch (e) {
+    if (myId !== loadId) return;
+    console.error(e);
+
+    // Smart failed (too big / no GPU memory): drop back to the normal model
+    if (wantMode === "smart") {
+      statusEl.textContent = "Smart mode couldn't load (" + (e && e.message ? e.message : e) + "). Switching to Normal…";
+      mode = "normal";
+      try { localStorage.setItem("lydMode", mode); } catch (err) {}
+      updateLiteBtn();
+      modelStarted = false;
+      startModel();
+      return;
+    }
+
+    let msg = stage === "library"
+      ? "Lyd‑AI couldn't load its code from the CDN."
+      : "Lyd‑AI couldn't download its model.";
+    msg += " Details: " + (e && e.message ? e.message : e);
+    statusEl.textContent = msg;
+
+    fallbackMode = true;
+    addMessage("system", "Switched to lite mode (simple replies). Refresh the page to try the full AI again.");
+    addMessage("assistant", "Lyd‑AI lite online. Ask me about games, FloofOS or Lydia!");
+    input.disabled = false;
+    send.disabled = false;
+  }
+}
+
+function cleanReply(t) {
+  t = (t || "").replace(/^\s*(assistant|lyd[-\u2011]?ai)\s*:\s*/i, "").trim();
+  t = t.split(/\n\s*(?:user|human)\s*:/i)[0].trim();      // drop made-up follow-up turns
+  if (!/[.!?\u2026)*"']$/.test(t)) {                       // cut off mid-sentence: keep whole sentences
+    const i = Math.max(t.lastIndexOf(". "), t.lastIndexOf("! "), t.lastIndexOf("? "));
+    if (i > 20) t = t.slice(0, i + 1);
+  }
+  return t;
+}
+
+async function sendMsg() {
+  if ((!pipe && !fallbackMode && !liteMode) || busy) return;
+
+  const text = input.value.trim();
+  if (!text) return;
+
+  input.value = "";
+  addMessage("user", text);
+
+  // chat shortcut: "remember: ..." or "/teach ..."
+  const tm = text.match(/^(?:\/teach|remember:?)\s+(.+)/i);
+  if (tm) {
+    addMessage("assistant", addTaught(tm[1]) ? "Got it! I'll remember that." : "I already know that one, or it was empty!");
+    return;
+  }
+
+  busy = true;
+  send.disabled = true;
+
+  const thinking = document.createElement("div");
+  thinking.className = "floofy-msg floofy-system";
+  thinking.textContent = "Lyd‑AI is thinking…";
+  chat.appendChild(thinking);
+  chat.scrollTop = chat.scrollHeight;
+
+  // system prompt + last 8 messages (keeps the tiny model fast and on topic)
+  // Facts go right next to the question: small models follow them much better there
+  const facts = getFacts(text);
+  const recent = history.slice(1).slice(mode === "smart" ? -12 : -8);
+  const userTurn = facts ? "Facts you can use:\n" + facts + "\n\nQuestion: " + text : text;
+  const messages = [history[0], ...recent, { role: "user", content: userTurn }];
+
+  try {
+    let reply;
+    if (liteMode || fallbackMode || !pipe) {
+      await new Promise((r) => setTimeout(r, 400));
+      reply = localReply(text);
+    } else {
+      const out = await pipe(messages, {
+        max_new_tokens: 160,
+        do_sample: true,
+        temperature: 0.45,
+        top_p: 0.9,
+        repetition_penalty: 1.1,
+      });
+      reply = cleanReply(out[0].generated_text.at(-1).content) || "*tilts head* …woof?";
+    }
+
+    thinking.remove();
+    addMessage("assistant", reply);
+
+    history.push({ role: "user", content: text });
+    history.push({ role: "assistant", content: reply });
+  } catch (e) {
+    console.error(e);
+    thinking.remove();
+    addMessage("system", "Lyd‑AI encountered an issue. Check console for details.");
+  } finally {
+    busy = false;
+    send.disabled = false;
+  }
+}
+
+send.onclick = sendMsg;
+input.onkeydown = (e) => { if (e.key === "Enter") sendMsg(); };
+
+// Desktop loads the model right away; mobile waits until the chat is opened
+if (!isMobile && !liteMode) startModel();
+</script>
+
+
+<!-- ===== VR MODE (added): only activates when an immersive-vr headset session is supported ===== -->
+<script>
+(function () {
+  if (!navigator.xr || !navigator.xr.isSessionSupported) return;
+
+  const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+  const TRAIL_LEN = 14;        // ghost copies per button
+  const TRAIL_STEP = 0.6;      // seconds between trail samples
+  let THREE = null, threePromise = null, vr = null, btn = null;
+
+  navigator.xr.isSessionSupported("immersive-vr").then((ok) => {
+    if (!ok) return;
+    btn = document.createElement("button");
+    btn.textContent = "Loading VR…";
+    btn.disabled = true;
+    btn.style.cssText =
+      "position:fixed;left:12px;bottom:12px;z-index:999998;padding:12px 18px;" +
+      "border-radius:10px;border:1px solid #0ff;background:rgba(20,20,20,0.85);" +
+      "color:#0ff;font:bold 14px monospace;cursor:pointer;text-shadow:0 0 6px #0ff;";
+    document.body.appendChild(btn);
+    // Preload three.js now so the click can start the session immediately (keeps the user gesture valid)
+    threePromise = import(THREE_URL).then((m) => {
+      THREE = m;
+      btn.textContent = "🥽 Enter VR";
+      btn.disabled = false;
+    }).catch((e) => {
+      console.error("VR failed to load", e);
+      btn.textContent = "VR unavailable";
+    });
+    btn.addEventListener("click", startVR);
+  }).catch(() => {});
+
+  function parseRGB(s) {
+    const m = s.match(/\d+/g).map(Number);
+    return [m[0] / 255, m[1] / 255, m[2] / 255];
+  }
+
+  function makeLabelTexture(text) {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 128;
+    const g = c.getContext("2d");
+    g.fillStyle = "rgba(20,20,20,0.92)";
+    g.beginPath(); g.roundRect(4, 4, 504, 120, 22); g.fill();
+    g.lineWidth = 4; g.strokeStyle = "#0ff"; g.stroke();
+    let size = 44;
+    g.font = `bold ${size}px monospace`;
+    while (g.measureText(text).width > 450 && size > 16) { size -= 2; g.font = `bold ${size}px monospace`; }
+    g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(text, 256, 66);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  function makeGhostTexture() {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 128;
+    const g = c.getContext("2d");
+    g.fillStyle = "rgba(0,255,255,0.25)";
+    g.beginPath(); g.roundRect(4, 4, 504, 120, 22); g.fill();
+    g.lineWidth = 6; g.strokeStyle = "#0ff"; g.stroke();
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  function buildVR() {
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.xr.enabled = true;
+    renderer.xr.setReferenceSpaceType("local-floor");
+    renderer.domElement.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;";
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 100);
+
+    /* 360 environment: animated neon grid wrapped around the viewer (matches the page's colour cycle) */
+    const bgMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: { uColor: { value: new THREE.Vector3(0.5, 0, 0.5) }, uTime: { value: 0 } },
+      vertexShader: "varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+      fragmentShader:
+        "varying vec3 vDir; uniform vec3 uColor; uniform float uTime;" +
+        "void main(){" +
+        "  float lon = atan(vDir.z, vDir.x) / 6.2831853;" +
+        "  float lat = asin(clamp(vDir.y,-1.0,1.0)) / 3.1415926;" +
+        "  vec2 g = vec2(lon * 48.0, lat * 24.0 + uTime * 0.02);" +
+        "  vec2 f = abs(fract(g - 0.5) - 0.5) / fwidth(g);" +
+        "  float line = 1.0 - min(min(f.x, f.y), 1.0);" +
+        "  vec3 col = vec3(0.01,0.0,0.02) + uColor * line * 0.9;" +
+        "  gl_FragColor = vec4(col, 1.0);" +
+        "}"
+    });
+    const bg = new THREE.Mesh(new THREE.SphereGeometry(40, 64, 32), bgMat);
+    scene.add(bg);
+
+    /* Buttons: one 3D panel per link in the page's grid */
+    const rig = new THREE.Group();
+    rig.position.y = 1.5;
+    scene.add(rig);
+
+    const planeGeo = new THREE.PlaneGeometry(1.0, 0.25);
+    const ghostTex = makeGhostTexture();
+    const ghostMats = [];
+    for (let i = 0; i < TRAIL_LEN; i++) {
+      const k = 1 - i / TRAIL_LEN;
+      ghostMats.push(new THREE.MeshBasicMaterial({
+        map: ghostTex, transparent: true, opacity: 0.4 * k * k,
+        blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+      }));
+    }
+
+    const links = Array.from(document.querySelectorAll(".grid a"));
+    // every grid link, plus the Lyd-AI widget as an extra, faster panel
+    const items = links.map((a) => ({ a, label: a.textContent.trim(), widget: false }))
+      .concat([{ a: null, label: "🐺 Lyd‑AI chat", widget: true }]);
+    const buttons = items.map((it, i) => {
+      const a = it.a;
+      const mat = new THREE.MeshBasicMaterial({ map: makeLabelTexture(it.label), transparent: true, toneMapped: false });
+      const mesh = new THREE.Mesh(planeGeo, mat);
+      rig.add(mesh);
+      const ghosts = [], hist = [];
+      for (let j = 0; j < TRAIL_LEN; j++) {
+        const gm = new THREE.Mesh(planeGeo, ghostMats[j]);
+        gm.visible = false;
+        rig.add(gm);
+        ghosts.push(gm);
+        hist.push({ p: new THREE.Vector3(), q: new THREE.Quaternion(), valid: false });
+      }
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      return {
+        a, mesh, ghosts, hist, mat, widget: it.widget,
+        az: (i / items.length) * Math.PI * 2 + Math.random() * 0.3,
+        azSpeed: it.widget ? dir * 0.05 : dir * (0.007 + Math.random() * 0.012),
+        r: it.widget ? 2.3 : 2.6 + Math.random() * 1.3,
+        el0: -0.45 + ((i * 0.618) % 1) * 1.2,
+        elAmp: 0.1 + Math.random() * 0.15,
+        elSpeed: it.widget ? 0.1 : 0.025 + Math.random() * 0.035,
+        elPhase: Math.random() * 6.28,
+        t: 0, hover: false
+      };
+    });
+
+    /* ===== In-VR Lyd-AI chat: message panel + on-screen keyboard (headset system keyboards can't reach into immersive mode) ===== */
+    let chatOpen = false, typed = "", shift = false, kbHover = null, chatSig = "", chatTimer = 0, statusMsg = "", statusUntil = 0;
+    const CW = 1024, CH = 576, KW = 1024, KH = 360;
+
+    const chatCanvas = document.createElement("canvas"); chatCanvas.width = CW; chatCanvas.height = CH;
+    const chatTex = new THREE.CanvasTexture(chatCanvas); chatTex.colorSpace = THREE.SRGBColorSpace;
+    const kbCanvas = document.createElement("canvas"); kbCanvas.width = KW; kbCanvas.height = KH;
+    const kbTex = new THREE.CanvasTexture(kbCanvas); kbTex.colorSpace = THREE.SRGBColorSpace;
+
+    const chatGroup = new THREE.Group();
+    chatGroup.visible = false;
+    const chatMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.844), new THREE.MeshBasicMaterial({ map: chatTex, transparent: true, toneMapped: false }));
+    chatMesh.position.y = 0.4;
+    const kbMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.527), new THREE.MeshBasicMaterial({ map: kbTex, transparent: true, toneMapped: false }));
+    kbMesh.position.y = -0.45;
+    chatGroup.add(chatMesh, kbMesh);
+    scene.add(chatGroup);
+
+    /* keyboard layout */
+    const kbRows = [
+      ["1","2","3","4","5","6","7","8","9","0",{ k: "back", l: "⌫", w: 1.6 }],
+      ["q","w","e","r","t","y","u","i","o","p"],
+      ["a","s","d","f","g","h","j","k","l","'"],
+      [{ k: "shift", l: "⇧", w: 1.4 },"z","x","c","v","b","n","m",",",".","?"],
+      [{ k: "close", l: "✕ close", w: 2 },{ k: "space", l: "space", w: 5.6 },{ k: "enter", l: "Send ⏎", w: 2.6 }]
+    ];
+    const keyRects = [];
+    (function layout() {
+      const pad = 10, rowH = (KH - pad * 2) / kbRows.length;
+      const unit = (KW - pad * 2) / 11.6;
+      kbRows.forEach((row, ri) => {
+        const total = row.reduce((s, k) => s + (typeof k === "string" ? 1 : k.w), 0);
+        let x = (KW - total * unit) / 2;
+        row.forEach((k) => {
+          const w = (typeof k === "string" ? 1 : k.w) * unit;
+          keyRects.push({
+            k: typeof k === "string" ? k : k.k,
+            l: typeof k === "string" ? k : k.l,
+            x: x + 3, y: pad + ri * rowH + 3, w: w - 6, h: rowH - 6
+          });
+          x += w;
+        });
+      });
+    })();
+
+    function drawKeyboard() {
+      const g = kbCanvas.getContext("2d");
+      g.clearRect(0, 0, KW, KH);
+      g.fillStyle = "rgba(10,10,14,0.92)";
+      g.beginPath(); g.roundRect(0, 0, KW, KH, 24); g.fill();
+      g.textAlign = "center"; g.textBaseline = "middle";
+      keyRects.forEach((r) => {
+        const hot = kbHover === r.k, on = r.k === "shift" && shift;
+        g.fillStyle = hot ? "#0ff" : on ? "#0a6" : "rgba(40,40,52,0.95)";
+        g.beginPath(); g.roundRect(r.x, r.y, r.w, r.h, 10); g.fill();
+        g.strokeStyle = "#0ff"; g.lineWidth = 2; g.stroke();
+        g.fillStyle = hot ? "#000" : "#fff";
+        g.font = "bold " + (r.l.length > 2 ? 26 : 34) + "px monospace";
+        const lab = (shift && r.l.length === 1) ? r.l.toUpperCase() : r.l;
+        g.fillText(lab, r.x + r.w / 2, r.y + r.h / 2 + 2);
+      });
+      kbTex.needsUpdate = true;
+    }
+
+    function keyAt(uv) {
+      const x = uv.x * KW, y = (1 - uv.y) * KH;
+      for (const r of keyRects) if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r.k;
+      return null;
+    }
+
+    function readMessages() {
+      const chatEl = document.getElementById("floofy-chat");
+      if (!chatEl) return [];
+      return Array.from(chatEl.children).map((d) => ({
+        who: d.classList.contains("floofy-user") ? "u" : d.classList.contains("floofy-lyd") ? "l" : "s",
+        text: (d.textContent || "").trim()
+      })).filter((m) => m.text);
+    }
+
+    function wrap(g, text, maxW) {
+      const out = []; let line = "";
+      text.split(/\s+/).forEach((w) => {
+        const t = line ? line + " " + w : w;
+        if (g.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t;
+      });
+      if (line) out.push(line);
+      return out;
+    }
+
+    function drawChat(msgs) {
+      const g = chatCanvas.getContext("2d");
+      g.clearRect(0, 0, CW, CH);
+      g.fillStyle = "rgba(2,6,23,0.94)";
+      g.beginPath(); g.roundRect(0, 0, CW, CH, 28); g.fill();
+      g.lineWidth = 4; g.strokeStyle = "#0ff"; g.stroke();
+      g.fillStyle = "#38bdf8"; g.font = "bold 32px monospace"; g.textAlign = "left"; g.textBaseline = "middle";
+      g.fillText("🐺 Lyd‑AI • FloofyTech", 28, 40);
+      if (statusMsg && performance.now() < statusUntil) {
+        g.fillStyle = "#fbbf24"; g.font = "22px monospace"; g.textAlign = "right";
+        g.fillText(statusMsg, CW - 28, 40);
+      }
+      g.strokeStyle = "rgba(148,163,184,0.4)"; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(20, 72); g.lineTo(CW - 20, 72); g.stroke();
+
+      g.font = "24px monospace"; g.textAlign = "left";
+      const lineH = 31, maxLines = 12, lines = [];
+      if (!msgs.length) lines.push({ t: "Point at the keys and pull the trigger to type!", c: "#9ca3af" });
+      for (let i = msgs.length - 1; i >= 0 && lines.length < maxLines; i--) {
+        const m = msgs[i];
+        const prefix = m.who === "u" ? "You: " : m.who === "l" ? "Lyd: " : "";
+        const col = m.who === "u" ? "#86efac" : m.who === "l" ? "#7dd3fc" : "#9ca3af";
+        const ls = wrap(g, prefix + m.text, CW - 60);
+        for (let j = ls.length - 1; j >= 0; j--) lines.push({ t: ls[j], c: col });
+      }
+      lines.length = Math.min(lines.length, maxLines);
+      lines.reverse().forEach((l, idx) => { g.fillStyle = l.c; g.fillText(l.t, 28, 100 + idx * lineH); });
+
+      g.fillStyle = "#0f172a";
+      g.beginPath(); g.roundRect(20, CH - 76, CW - 40, 56, 28); g.fill();
+      g.strokeStyle = "rgba(148,163,184,0.6)"; g.lineWidth = 2; g.stroke();
+      g.fillStyle = "#e5e7eb"; g.font = "26px monospace"; g.textBaseline = "middle";
+      let shown = typed + "▏";
+      while (g.measureText(shown).width > CW - 90 && shown.length > 1) shown = shown.slice(1);
+      g.fillText(shown, 44, CH - 47);
+      chatTex.needsUpdate = true;
+    }
+
+    function refreshChat(force) {
+      const msgs = readMessages();
+      const sig = JSON.stringify(msgs) + "|" + typed + "|" + (performance.now() < statusUntil ? statusMsg : "");
+      if (force || sig !== chatSig) { chatSig = sig; drawChat(msgs); }
+    }
+
+    function setStatus(s) { statusMsg = s; statusUntil = performance.now() + 3500; }
+
+    function toggleChat() {
+      chatOpen = !chatOpen;
+      chatGroup.visible = chatOpen;
+      if (!chatOpen) return;
+      // place it in front of wherever the player is looking (yaw only)
+      const cam = renderer.xr.getCamera();
+      const head = new THREE.Vector3(), dir = new THREE.Vector3();
+      cam.getWorldPosition(head); cam.getWorldDirection(dir);
+      dir.y = 0;
+      if (dir.lengthSq() < 0.0001) dir.set(0, 0, -1);
+      dir.normalize();
+      chatGroup.position.set(head.x + dir.x * 1.3, head.y - 0.2, head.z + dir.z * 1.3);
+      chatGroup.lookAt(head.x, chatGroup.position.y, head.z);
+      try { if (typeof liteMode !== "undefined" && !liteMode && typeof startModel === "function") startModel(); } catch (e) {}
+      drawKeyboard(); refreshChat(true);
+    }
+
+    function pressKey(k) {
+      if (k === "close") { toggleChat(); return; }
+      if (k === "back") typed = typed.slice(0, -1);
+      else if (k === "shift") { shift = !shift; drawKeyboard(); }
+      else if (k === "space") typed += " ";
+      else if (k === "enter") {
+        const text = typed.trim();
+        if (!text) return;
+        const inp = document.getElementById("floofy-input");
+        inp.value = text;
+        try { window.sendMsg(); } catch (e) { console.error(e); }
+        if (inp.value) {            // widget refused (model still loading / busy) — keep the text
+          inp.value = "";
+          setStatus("Lyd‑AI isn't ready yet — try again");
+        } else typed = "";
+      } else if (typed.length < 200) {
+        typed += shift ? k.toUpperCase() : k;
+        if (shift) { shift = false; drawKeyboard(); }
+      }
+      refreshChat();
+    }
+
+    /* Controllers with pointer rays */
+    const controllers = [];
+    const rayGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1)]);
+    for (let i = 0; i < 2; i++) {
+      const c = renderer.xr.getController(i);
+      const line = new THREE.Line(rayGeo, new THREE.LineBasicMaterial({ color: 0x00ffff }));
+      line.scale.z = 5;
+      c.add(line);
+      c.userData.hit = null;
+      c.userData.key = null;
+      c.addEventListener("selectstart", () => {
+        if (c.userData.key) { pressKey(c.userData.key); return; }
+        const h = c.userData.hit;
+        if (!h) return;
+        if (h.widget) toggleChat();
+        else window.location.href = h.a.href;
+      });
+      scene.add(c);
+      controllers.push(c);
+    }
+
+    const raycaster = new THREE.Raycaster();
+    const tmpM = new THREE.Matrix4();
+    const lookTarget = new THREE.Vector3();
+    const meshes = buttons.map((b) => b.mesh);
+    let sampleAcc = 0, last = 0;
+
+    function frame(time) {
+      const now = time / 1000;
+      const dt = Math.min(now - last || 0.016, 0.1);
+      last = now;
+
+      bgMat.uniforms.uTime.value = now;
+      const rgb = parseRGB(getCurrentColor());
+      bgMat.uniforms.uColor.value.set(rgb[0], rgb[1], rgb[2]);
+
+      /* hover detection */
+      buttons.forEach((b) => (b.hover = false));
+      let newKbHover = null;
+      controllers.forEach((c) => {
+        c.userData.hit = null;
+        c.userData.key = null;
+        tmpM.identity().extractRotation(c.matrixWorld);
+        raycaster.ray.origin.setFromMatrixPosition(c.matrixWorld);
+        raycaster.ray.direction.set(0, 0, -1).applyMatrix4(tmpM);
+        const targets = chatOpen ? [kbMesh].concat(meshes) : meshes;
+        const hits = raycaster.intersectObjects(targets, false);
+        if (hits.length) {
+          if (hits[0].object === kbMesh) {
+            const k = keyAt(hits[0].uv);
+            c.userData.key = k;
+            if (k && !newKbHover) newKbHover = k;
+          } else {
+            const b = buttons[meshes.indexOf(hits[0].object)];
+            b.hover = true;
+            c.userData.hit = b;
+          }
+        }
+      });
+      if (chatOpen) {
+        if (newKbHover !== kbHover) { kbHover = newKbHover; drawKeyboard(); }
+        chatTimer += dt;
+        if (chatTimer > 0.4) { chatTimer = 0; refreshChat(); }
+      }
+
+      sampleAcc += dt;
+      const doSample = sampleAcc >= TRAIL_STEP;
+      if (doSample) sampleAcc = 0;
+
+      buttons.forEach((b) => {
+        const slow = b.hover ? 0.15 : 1; // easy to aim at
+        b.t += dt * slow;
+        b.az += b.azSpeed * dt * slow;
+        const el = b.el0 + Math.sin(b.t * b.elSpeed + b.elPhase) * b.elAmp;
+        b.mesh.position.set(
+          b.r * Math.cos(el) * Math.cos(b.az),
+          b.r * Math.sin(el),
+          b.r * Math.cos(el) * Math.sin(b.az)
+        );
+        lookTarget.set(0, 0, 0);
+        b.mesh.lookAt(lookTarget);
+        const s = b.hover ? 1.2 : 1;
+        b.mesh.scale.set(s, s, s);
+        b.mat.color.setRGB(b.hover ? 0.55 : 1, 1, 1);
+
+        if (doSample) {
+          const rec = b.hist.pop();
+          rec.p.copy(b.mesh.position);
+          rec.q.copy(b.mesh.quaternion);
+          rec.valid = true;
+          b.hist.unshift(rec);
+          for (let j = 0; j < TRAIL_LEN; j++) {
+            const h = b.hist[j], g = b.ghosts[j];
+            g.visible = h.valid && j > 0;
+            if (g.visible) { g.position.copy(h.p); g.quaternion.copy(h.q); }
+          }
+        }
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    return { renderer, frame };
+  }
+
+  async function startVR() {
+    if (!THREE) { try { await threePromise; } catch (e) { return; } if (!THREE) return; }
+    try {
+      if (!vr) vr = buildVR();
+      const session = await navigator.xr.requestSession("immersive-vr", {
+        optionalFeatures: ["local-floor", "bounded-floor"]
+      });
+      session.addEventListener("end", () => {
+        vr.renderer.setAnimationLoop(null);
+        btn.style.display = "";
+      });
+      await vr.renderer.xr.setSession(session);
+      btn.style.display = "none";
+      vr.renderer.setAnimationLoop(vr.frame);
+    } catch (e) {
+      console.error("Could not start VR", e);
+      btn.textContent = "VR failed to start";
+    }
+  }
+})();
+</script>
+
+</body>
+</html>
