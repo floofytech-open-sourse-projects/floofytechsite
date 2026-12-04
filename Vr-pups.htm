@@ -39,6 +39,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <h1>🐺 vr-pups</h1>
 <p><b>You're the big husky.</b> Your controllers are your paws. Look after your husky pups: feed them, play fetch, and give lots of love.</p>
 <p>🤚 <b>Rub</b> a pup with a paw to love it · 🥣 <b>Trigger</b> at the red bowl, carry kibble to a pup, release · 🎾 <b>Grip</b> the ball, swing, let go to throw · 🧺 <b>Trigger</b> at the pink basket to adopt a new pup (up to 6).</p>
+<p>🕹️ <b>Left stick</b> walks around, <b>right stick</b> snap-turns. Your paws still work while you move.</p>
 <p>💢 <b>Fights:</b> sometimes two pups scrap. Rub them apart with your paws (click or tap them on a flat screen) within 12 seconds, or the pack's joy tanks.</p>
 <p>🌙 <b>Cozy days and nights:</b> pups snuggle into the bed to sleep after dark. Your pack saves automatically.</p>
 <p id="note">Flat screen: Desktop mode (WASD, drag to look, click pups) or Mobile mode (thumb stick, drag, tap pups).</p>
@@ -166,7 +167,7 @@ const ctrls=[0,1].map(i=>{
   const c=R.xr.getController(i);c.add(paw());
   const k=mesh(sph(.035),0x8a5a2b,0,0,-.12);k.visible=false;c.add(k);
   c.userData={k,prev:new T.Vector3(),vel:new T.Vector3(),hold:0};
-  c.addEventListener('connected',e=>c.userData.gp=e.data.gamepad);
+  c.addEventListener('connected',e=>{c.userData.gp=e.data.gamepad;c.userData.hd=e.data.handedness});
   c.addEventListener('selectstart',()=>{if(c.position.distanceTo(BOWL)<.55){c.userData.hold=1;k.visible=true;buzz(c,.4)}else if(c.position.distanceTo(ADOPT)<.5){if(adopt())buzz(c,.7)}});
   c.addEventListener('selectend',()=>{if(c.userData.hold){feedAt(c);c.userData.hold=0;k.visible=false}});
   c.addEventListener('squeezestart',()=>{if(!ball.held&&c.position.distanceTo(ball.position)<.45){ball.held=c;buzz(c,.3)}});
@@ -261,6 +262,27 @@ function updFight(t,dt){
   if(f.prog>=1.5)endFight(true);else if(f.time>=12)endFight(false);
   setAlert()}
 
+// ---- VR thumbstick movement (left stick walk, right stick snap-turn) ----
+let baseRef=null;const rig={x:0,z:0,yaw:0,tc:0},mv3=new T.Vector3();
+R.xr.addEventListener('sessionstart',()=>{baseRef=R.xr.getReferenceSpace();rig.x=rig.z=rig.yaw=0});
+R.xr.addEventListener('sessionend',()=>{baseRef=null});
+function applyRig(){
+  if(!baseRef||!R.xr.setReferenceSpace||typeof XRRigidTransform==='undefined')return;
+  const c=Math.cos(rig.yaw),s=Math.sin(rig.yaw),px=rig.x*c-rig.z*s,pz=rig.x*s+rig.z*c,h=-rig.yaw/2;
+  R.xr.setReferenceSpace(baseRef.getOffsetReferenceSpace(new XRRigidTransform({x:-px,y:0,z:-pz,w:1},{x:0,y:Math.sin(h),z:0,w:Math.cos(h)})))}
+function vrMove(dt){
+  if(!baseRef)return;let moved=false;
+  ctrls.forEach(c=>{const gp=c.userData.gp,hd=c.userData.hd;if(!gp||!gp.axes)return;
+    const a=gp.axes,x=a.length>3?a[2]:a[0],y=a.length>3?a[3]:a[1];
+    if(hd==='left'){if(Math.hypot(x,y)>.15){
+      mv3.set(0,0,-1).applyQuaternion(C.quaternion);const l=Math.hypot(mv3.x,mv3.z)||1,fx=mv3.x/l,fz=mv3.z/l;
+      rig.x+=(fx*-y-fz*x)*1.6*dt;rig.z+=(fz*-y+fx*x)*1.6*dt;moved=true}}
+    else if(hd==='right'){rig.tc-=dt;
+      if(Math.abs(x)>.7&&rig.tc<=0){rig.tc=.3;const d=x>0?-Math.PI/6:Math.PI/6,cs=Math.cos(d),sn=Math.sin(d),vx=C.position.x-rig.x,vz=C.position.z-rig.z;
+        rig.x=C.position.x-(vx*cs+vz*sn);rig.z=C.position.z-(-vx*sn+vz*cs);rig.yaw+=d;moved=true}}});
+  const r=Math.hypot(rig.x,rig.z);if(r>4.8){rig.x*=4.8/r;rig.z*=4.8/r}
+  if(moved)applyRig()}
+
 // ---- update ----
 const head=new T.Vector3(),tmp=new T.Vector3();let last=0;
 function update(t,dt){
@@ -269,6 +291,7 @@ function update(t,dt){
     if(f||s){C.position.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*2*dt;C.position.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*2*dt;
       const r=Math.hypot(C.position.x,C.position.z);if(r>4.8){C.position.x*=4.8/r;C.position.z*=4.8/r}}}
   head.copy(C.position);
+  if(xr)vrMove(dt);
   if(xr)ctrls.forEach(c=>{const u=c.userData;tmp.copy(c.position).sub(u.prev).divideScalar(dt);u.vel.lerp(tmp,.5);u.prev.copy(c.position)});
   // ball
   if(ball.held)ball.position.copy(ball.held.position);
