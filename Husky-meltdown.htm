@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Robot Husky Meltdown</title>
+<style>
+:root{--bg:#10131c;--card:#1b2030;--fg:#eaf0ff;--mut:#8a93ad;--acc:#4fd1ff;--bad:#ff3b4e;--ok:#3be08a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#eef2fb;--card:#fff;--fg:#141a2b;--mut:#5b6580;--acc:#0a7fb0;--bad:#d11a2e;--ok:#12904f;color-scheme:light}}
+:root[data-theme="dark"]{--bg:#10131c;--card:#1b2030;--fg:#eaf0ff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+body{min-height:100%;display:flex;justify-content:center}
+#app{width:100%;max-width:560px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.top{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+#time{font-size:34px;font-variant-numeric:tabular-nums}
+#time.low{color:var(--bad);animation:p .5s infinite alternate}
+@keyframes p{to{opacity:.4}}
+.bar{height:14px;background:var(--card);border-radius:8px;overflow:hidden}
+#rage{height:100%;width:0;background:linear-gradient(90deg,var(--ok),#ffd23b,var(--bad));transition:width .3s}
+#prog{height:100%;width:0;background:var(--acc);transition:width .2s}
+#stage{font-size:13px;color:var(--mut);text-align:center;min-height:18px}
+#dog{width:150px;height:130px;align-self:center}
+#puz{background:var(--card);border-radius:14px;padding:14px;min-height:300px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+#puz h3{margin:0;font-size:16px}
+button{font:inherit;background:var(--acc);color:#04121a;border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
+button.g{background:var(--bg);color:var(--fg);border:2px solid var(--mut)}
+input[type=text],input[type=number]{font:inherit;font-size:22px;padding:8px;width:170px;text-align:center;border-radius:10px;border:2px solid var(--mut);background:var(--bg);color:var(--fg);text-transform:uppercase}
+input[type=number]{text-transform:none}
+.cap{display:flex;gap:4px;padding:10px 16px;border-radius:10px;background:repeating-linear-gradient(45deg,#2a3350,#2a3350 6px,#38436a 6px,#38436a 12px)}
+.cap span{font:900 38px monospace;display:inline-block;color:#fff;text-shadow:2px 2px 0 #000}
+.grid{display:grid;gap:8px}
+.cell{background:var(--bg);border:2px solid var(--mut);border-radius:10px;font-size:30px;width:68px;height:68px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:var(--fg)}
+.cell.sel{border-color:var(--ok);background:#1d4d35}
+.maze{display:grid;border:3px solid var(--fg)}
+.mc{width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:24px;border:0 solid var(--fg)}
+.pad{display:grid;grid-template-columns:repeat(3,52px);gap:4px}
+.pad button{padding:8px}
+.shake{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#ov{position:fixed;inset:0;background:rgba(5,8,16,.92);display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;z-index:5}
+#ov div{max-width:420px}
+#ov h1{margin:6px 0}
+#ov p{color:#c9d2ec}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:4}
+</style></head><body>
+<div id="flash"></div>
+<div id="app">
+ <div class="top"><div>🧩 <span id="cnt">0</span>/100</div><div id="time">10:00</div></div>
+ <div class="bar"><div id="prog"></div></div>
+ <svg id="dog" viewBox="0 0 150 130">
+  <line x1="75" y1="12" x2="75" y2="26" stroke="#9aa4c0" stroke-width="3"/><circle id="ant" cx="75" cy="10" r="5" fill="#3be08a"/>
+  <polygon points="22,62 26,12 58,34" fill="#5d6780"/><polygon points="128,62 124,12 92,34" fill="#5d6780"/>
+  <polygon points="30,50 32,24 50,38" fill="#2b3145"/><polygon points="120,50 118,24 100,38" fill="#2b3145"/>
+  <ellipse cx="75" cy="72" rx="52" ry="46" fill="#7d88a6"/>
+  <path d="M75 30 C55 44 45 70 52 100 Q75 122 98 100 C105 70 95 44 75 30Z" fill="#e9eefb"/>
+  <circle id="e1" cx="55" cy="66" r="10" fill="#111"/><circle id="e2" cx="95" cy="66" r="10" fill="#111"/>
+  <circle id="p1" cx="55" cy="66" r="5" fill="#3be08a"/><circle id="p2" cx="95" cy="66" r="5" fill="#3be08a"/>
+  <path id="brow1" d="M42 52 L66 58" stroke="#111" stroke-width="4"/><path id="brow2" d="M108 52 L84 58" stroke="#111" stroke-width="4"/>
+  <ellipse cx="75" cy="92" rx="11" ry="8" fill="#111"/>
+  <path id="mouth" d="M62 104 Q75 112 88 104" stroke="#111" stroke-width="3" fill="none"/>
+  <rect x="64" y="108" width="22" height="6" fill="#9aa4c0" stroke="#111"/>
+  <g id="sp" fill="#ffd23b"></g>
+ </svg>
+ <div class="bar"><div id="rage"></div></div>
+ <div id="stage"></div>
+ <div id="puz"></div>
+</div>
+<div id="ov"><div>
+ <div style="font-size:60px">🤖🐺</div>
+ <h1 id="ovt">Robot Husky Meltdown</h1>
+ <p id="ovp">Unit HUSKY-9000 has gone haywire! Solve <b>100 puzzles</b> in <b>10 minutes</b> to force a shutdown. Wrong answers cost 5 seconds. CAPTCHAs, mazes, bones and more.</p>
+ <button id="go">Start Shutdown Sequence</button>
+</div></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},puz=$('puz');
+var TOTAL=100,DUR=600000,end=0,solved=0,running=false,tick=null,cur=null,keyH=null;
+function rnd(n){return Math.floor(Math.random()*n)}
+function pick(a){return a[rnd(a.length)]}
+function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=rnd(i+1),t=a[i];a[i]=a[j];a[j]=t}return a}
+function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!==undefined)e.innerHTML=h;return e}
+function head(t){puz.appendChild(el('h3','',t))}
+var stages=["Calm... suspiciously calm.","Barking at the Wi-Fi router.","Chewing through server cables.","Zoomies at 400 mph.","Launching toasters across the lab.","Sparks! Smoke! Howling!","MELTDOWN IMMINENT!!!"];
+
+function good(){solved++;$('cnt').textContent=solved;$('prog').style.width=solved+'%';fl('rgba(59,224,138,.25)');if(solved>=TOTAL)finish(true);else nextP()}
+function bad(){end-=5000;fl('rgba(255,59,78,.35)');puz.classList.remove('shake');void puz.offsetWidth;puz.classList.add('shake');return true}
+function fl(c){var f=$('flash');f.style.background=c;f.style.transition='none';f.style.opacity=1;requestAnimationFrame(function(){f.style.transition='opacity .35s';f.style.opacity=0})}
+
+// ---- puzzles ----
+function pCaptcha(){
+ var cs='ABCDEFGHJKMNPQRSTUVWXYZ23456789',code='';for(var i=0;i<5;i++)code+=cs[rnd(cs.length)];
+ head('CAPTCHA: prove you\u2019re not a robot husky');
+ var c=el('div','cap');code.split('').forEach(function(ch){var s=el('span','',ch);s.style.transform='rotate('+(rnd(50)-25)+'deg) translateY('+(rnd(12)-6)+'px)';s.style.color=pick(['#fff','#ffd23b','#7df0ff','#ff9ec4']);c.appendChild(s)});puz.appendChild(c);
+ var inp=el('input');inp.type='text';inp.maxLength=5;inp.autocomplete='off';puz.appendChild(inp);inp.focus();
+ inp.oninput=function(){if(inp.value.length>=5){if(inp.value.toUpperCase()===code)good();else{bad();inp.value=''}}};
+}
+function pMath(){
+ var a=rnd(12)+3,b=rnd(9)+2,op=pick(['+','\u2212','\u00d7']),ans=op=='+'?a+b:op=='\u2212'?a-b:a*b;
+ head('Solve the firewall equation');puz.appendChild(el('div','','<span style="font-size:40px;font-weight:800">'+a+' '+op+' '+b+' = ?</span>'));
+ var inp=el('input');inp.type='number';inp.autocomplete='off';puz.appendChild(inp);inp.focus();
+ function chk(){if(inp.value==='')return;if(+inp.value===ans)good();else if(inp.value.length>=String(ans).length){bad();inp.value=''}}
+ inp.oninput=chk;inp.onkeydown=function(e){if(e.key==='Enter')chk()};
+}
+function pBones(){
+ var pool=['\ud83e\uddb4','\ud83d\udd27','\ud83d\udc1f','\u2699\ufe0f','\ud83c\udf56','\ud83d\udd29','\ud83d\udca1','\ud83d\udd0b'],t=pick(pool),n=2+rnd(3),cells=[];
+ for(var i=0;i<9;i++)cells.push(i<n?t:pick(pool.filter(function(x){return x!==t})));cells=shuf(cells);
+ head('Select every '+t+' to calm the husky');var g=el('div','grid');g.style.gridTemplateColumns='repeat(3,68px)';var found=0;
+ cells.forEach(function(c){var b=el('button','cell',c);b.onclick=function(){if(b.classList.contains('sel'))return;if(c===t){b.classList.add('sel');if(++found===n)setTimeout(good,120)}else bad()};g.appendChild(b)});puz.appendChild(g);
+}
+function pOrder(){
+ var n=5,pos=shuf([0,1,2,3,4,5,6,7,8,9,10,11]).slice(0,n),next=1;
+ head('Press the override buttons in order 1 \u2192 '+n);var g=el('div','grid');g.style.gridTemplateColumns='repeat(4,64px)';
+ for(var i=0;i<12;i++){var k=pos.indexOf(i);var b=el('button',k<0?'':'cell',k<0?'':k+1);if(k<0){b.style.visibility='hidden';b.style.height='64px'}else{b.style.width='64px';b.style.height='64px';(function(num,bt){bt.onclick=function(){if(num===next){bt.classList.add('sel');if(++next>n)setTimeout(good,120)}else bad()}})(k+1,b)}g.appendChild(b)}
+ puz.appendChild(g);
+}
+function pColor(){
+ var cols=[['RED','#ff3b4e'],['BLUE','#3b8bff'],['GREEN','#3be08a'],['YELLOW','#ffd23b']],w=pick(cols),ink=pick(cols);
+ head('Click the INK color, not the word!');var s=el('div','',w[0]);s.style.cssText='font-size:52px;font-weight:900;color:'+ink[1];puz.appendChild(s);
+ var r=el('div','');r.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:center';
+ cols.forEach(function(c){var b=el('button','',c[0]);b.style.background=c[1];b.onclick=function(){c===ink?good():bad()};r.appendChild(b)});puz.appendChild(r);
+}
+function pSlider(){
+ var t=(1+rnd(19))*5;head('Set husky power output to exactly '+t+'%');
+ var l=el('div','','0%');l.style.cssText='font-size:36px;font-weight:800';puz.appendChild(l);
+ var s=el('input');s.type='range';s.min=0;s.max=100;s.step=5;s.value=0;s.style.width='80%';puz.appendChild(s);
+ s.oninput=function(){l.textContent=s.value+'%';if(+s.value===t)setTimeout(good,150)};
+}
+function pMaze(){
+ var n=6,w=[],vis=[],y,x;
+ for(y=0;y<n;y++){w[y]=[];vis[y]=[];for(x=0;x<n;x++){w[y][x]={t:1,r:1,b:1,l:1};vis[y][x]=0}}
+ var st=[[0,0]];vis[0][0]=1;
+ while(st.length){var c=st[st.length-1],nb=[];
+  if(c[0]>0&&!vis[c[1]][c[0]-1])nb.push([c[0]-1,c[1],'l','r']);
+  if(c[0]<n-1&&!vis[c[1]][c[0]+1])nb.push([c[0]+1,c[1],'r','l']);
+  if(c[1]>0&&!vis[c[1]-1][c[0]])nb.push([c[0],c[1]-1,'t','b']);
+  if(c[1]<n-1&&!vis[c[1]+1][c[0]])nb.push([c[0],c[1]+1,'b','t']);
+  if(!nb.length){st.pop();continue}
+  var m=pick(nb);w[c[1]][c[0]][m[2]]=0;w[m[1]][m[0]][m[3]]=0;vis[m[1]][m[0]]=1;st.push([m[0],m[1]]);}
+ head('Navigate the maze to the power core \u26a1 (arrows / WASD)');
+ var mz=el('div','maze');mz.style.gridTemplateColumns='repeat('+n+',40px)';var px=0,py=0,cells=[];
+ for(y=0;y<n;y++)for(x=0;x<n;x++){var d=el('div','mc');var q=w[y][x];d.style.borderWidth=(q.t?2:0)+'px '+(q.r?2:0)+'px '+(q.b?2:0)+'px '+(q.l?2:0)+'px';mz.appendChild(d);cells.push(d)}
+ function draw(){cells.forEach(function(d,i){d.textContent=''});cells[(n-1)*n+n-1].textContent='\u26a1';cells[py*n+px].textContent='\ud83d\udc3a'}
+ function mv(dx,dy){var q=w[py][px],k=dx>0?'r':dx<0?'l':dy>0?'b':'t';if(q[k]){return}px+=dx;py+=dy;draw();if(px===n-1&&py===n-1){keyH=null;setTimeout(good,120)}}
+ keyH=function(e){var k=e.key.toLowerCase(),m={arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]}[k];if(m){e.preventDefault();mv(m[0],m[1])}};
+ draw();puz.appendChild(mz);
+ var p=el('div','pad');[['',0,0],['\u25b2',0,-1],['',0,0],['\u25c0',-1,0],['\u25bc',0,1],['\u25b6',1,0]].forEach(function(a){var b=el('button',a[0]?'g':'',a[0]);if(!a[0])b.style.visibility='hidden';else b.onclick=function(){mv(a[1],a[2])};p.appendChild(b)});puz.appendChild(p);
+}
+var types=[pCaptcha,pCaptcha,pMath,pBones,pBones,pOrder,pColor,pSlider,pMaze,pMaze];
+function nextP(){puz.innerHTML='';keyH=null;var t=pick(types);if(t===cur&&Math.random()<.6)t=pick(types);cur=t;t()}
+
+// ---- loop ----
+function fmt(ms){ms=Math.max(0,ms);var s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+('0'+s%60).slice(-2)}
+function frame(){
+ var left=end-Date.now();$('time').textContent=fmt(left);$('time').className=left<60000?'low':'';
+ var r=Math.min(1,(1-left/DUR)*.6+(1-solved/TOTAL)*.4*(1-left/DUR+.2));r=Math.max(0,Math.min(1,r));
+ $('rage').style.width=(r*100)+'%';$('stage').textContent=stages[Math.min(6,Math.floor(r*7))];
+ var red=Math.round(59+196*r),gr=Math.round(224-170*r);var col='rgb('+red+','+gr+',60)';
+ $('p1').setAttribute('fill',col);$('p2').setAttribute('fill',col);$('ant').setAttribute('fill',col);
+ var tilt=r*14;$('brow1').setAttribute('d','M42 '+(52-tilt/2)+' L66 '+(58+tilt/2));$('brow2').setAttribute('d','M108 '+(52-tilt/2)+' L84 '+(58+tilt/2));
+ $('mouth').setAttribute('d','M62 '+(108-r*6)+' Q75 '+(110+r*(-10))+' 88 '+(108-r*6));
+ var amp=r*r*7,d=$('dog');d.style.transform='translate('+((Math.random()-.5)*amp)+'px,'+((Math.random()-.5)*amp)+'px) rotate('+((Math.random()-.5)*amp)+'deg)';
+ var sp='';if(r>.5)for(var i=0;i<Math.floor(r*6);i++)sp+='<circle cx="'+rnd(150)+'" cy="'+rnd(130)+'" r="'+(1+Math.random()*2.5)+'" opacity="'+Math.random()+'"/>';$('sp').innerHTML=sp;
+ if(left<=0)finish(false)
+}
+function finish(win){
+ running=false;clearInterval(tick);keyH=null;var o=$('ov');o.style.display='flex';
+ if(win){$('ovt').textContent='\u2705 SHUTDOWN COMPLETE';$('ovp').innerHTML='HUSKY-9000 powers down and curls up for a nap. Good boy! \ud83d\udc3a<br>You finished with <b>'+fmt(end-Date.now())+'</b> left.'}
+ else{$('ovt').textContent='\ud83d\udca5 MELTDOWN!';$('ovp').innerHTML='Time ran out after <b>'+solved+'</b> of 100 puzzles. The robot husky has taken over the lab and ordered 4,000 squeaky toys.'}
+ $('go').textContent='Try Again';
+}
+$('go').onclick=function(){solved=0;$('cnt').textContent=0;$('prog').style.width='0';$('ov').style.display='none';end=Date.now()+DUR;running=true;cur=null;nextP();clearInterval(tick);tick=setInterval(frame,60)};
+document.addEventListener('keydown',function(e){if(keyH&&running)keyH(e)});
+})();
+</script></body></html>
