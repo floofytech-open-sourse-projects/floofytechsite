@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Husky Risk: Conquer the Kennel</title>
+<style>
+:root{--bg:#e9f1f8;--card:#fff;--tx:#17232f;--mu:#586a7b;--bd:#cbd8e4;--sea:#d4e6f6;--edge:#8aa2b8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e151c;--card:#18222d;--tx:#e8eef5;--mu:#93a4b5;--bd:#2a3a4a;--sea:#12293f;--edge:#4a6580;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e151c;--card:#18222d;--tx:#e8eef5;--mu:#93a4b5;--bd:#2a3a4a;--sea:#12293f;--edge:#4a6580;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.45 "Trebuchet MS",Verdana,sans-serif}
+h1{margin:0;font:800 24px/1.1 Georgia,"Times New Roman",serif}
+header{padding:12px 16px 0}header p{margin:4px 0 0;color:var(--mu)}
+main{display:flex;flex-wrap:wrap;gap:12px;padding:12px 16px 20px}
+#mapw{flex:3 1 640px;background:var(--sea);border:1px solid var(--bd);border-radius:14px;overflow:auto}
+svg{display:block;width:100%;min-width:860px;height:auto}
+#side{flex:1 1 280px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px}
+.pl{display:flex;justify-content:space-between;gap:8px;padding:3px 6px;border-radius:6px;border-left:6px solid}
+.pl.on{background:var(--bd);font-weight:700}.pl.dead{opacity:.4;text-decoration:line-through}
+#msg{font-weight:700}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+button{font:inherit;font-weight:700;border:0;border-radius:8px;padding:9px 14px;background:#2f6fe0;color:#fff;cursor:pointer}
+button:disabled{opacity:.35;cursor:default}button.alt{background:#586a7b}
+button:focus-visible{outline:3px solid #f5b400;outline-offset:2px}
+#log{height:170px;overflow:auto;font-size:13px;color:var(--mu)}#log div{padding:1px 0}
+details summary{cursor:pointer;font-weight:700}details ul{margin:6px 0 0;padding-left:18px}details li{margin:3px 0}
+.nd{cursor:pointer}.nd text{pointer-events:none}
+</style></head><body>
+<header><h1>🐺 Husky Risk: Conquer the Kennel</h1><p>Take every territory from the rival packs. You are the blue husky.</p></header>
+<main>
+<div id="mapw"><svg id="map" viewBox="0 0 1200 800" role="img" aria-label="Game map"></svg></div>
+<div id="side">
+<div class="box" id="pls"></div>
+<div class="box"><div id="msg"></div><div id="sub" style="color:var(--mu)"></div>
+<div class="btns"><button id="bA">Attack</button><button id="bB">Blitz</button><button id="bN" class="alt">Next</button></div></div>
+<div class="box"><div id="log"></div></div>
+<div class="box"><details><summary>Rules</summary><ul>
+<li><b>Goal:</b> own all 40 territories. Eliminate every bot pack.</li>
+<li><b>Setup:</b> each pack starts with 10 random territories and some extra troops.</li>
+<li><b>1. Reinforce:</b> you get troops equal to territories ÷ 3 (rounded down, at least 3), plus bonuses for owning a whole region of 8: Snowy Tundra +4, Kibble Coast +3, Fluff Forest +4, Squirrel Heights +5, Puddle Plains +3. Regions connect through a few border crossings, so guard them. Click your own territories to place them.</li>
+<li><b>2. Attack:</b> click your territory with 2+ troops, then an adjacent enemy. The attacker rolls up to 3 dice (always leaving 1 troop home), the defender up to 2. Highest dice are compared in pairs; the defender wins ties. Loser of each pair loses 1 troop. Blitz repeats until you win or can’t continue.</li>
+<li><b>Conquering:</b> the attacker moves in as many troops as dice rolled. Conquer at least one territory in a turn to earn a Treat: +2 troops next turn.</li>
+<li><b>3. Fortify:</b> optionally click a territory with 2+ troops, then an adjacent one you own, to move all but 1 troop. That ends your turn.</li>
+<li><b>Bots:</b> Biscuit is aggressive, Mochi is balanced, Snowball is cautious. All three love finishing a row.</li></ul></details></div>
+</div></main>
+<script>
+const NM=['Frostpaw','Howl Ridge','Sled Camp','Icy Lake','Aurora Peak','Glacier Gulch','Mush Pass','Snowdrift Den','Bowl Bay','Treat Dock','Chew Cove','Biscuit Beach','Bone Bluff','Gravy Gulf','Crunch Cape','Kibble Keep','Fur Grove','Shed Woods','Pine Nap','Brush Hollow','Zoomie Glen','Burr Bog','Tumble Thicket','Stick Stash','Acorn Alley','Tail Wag Hill','Fetch Field','Mailman Mesa','Nut Nook','Chitter Cliffs','Bark Bluff','Treetop Tower','Puddle Pond','Mud Muddle','Splash Spot','Squelch Swamp','Leash Landing','Fence Flats','Zoom Zone','Belly Rub Basin'];
+const CT=[{n:'Snowy Tundra',b:4},{n:'Kibble Coast',b:3},{n:'Fluff Forest',b:4},{n:'Squirrel Heights',b:5},{n:'Puddle Plains',b:3}];
+const P=[{n:'You',c:'#2f6fe0',e:'🐶'},{n:'Bot Biscuit',c:'#d9661f',e:'🤖',m:0},{n:'Bot Mochi',c:'#238a50',e:'🤖',m:1},{n:'Bot Snowball',c:'#8a4fd0',e:'🤖',m:2}];
+const CC=[[200,170],[600,140],[1000,190],[330,570],[820,600]];
+const pos=NM.map((_,i)=>{const c=i>>3,k=i&7;if(!k)return{x:CC[c][0]+((c*29)%30-15),y:CC[c][1]+10};const a=(k-1)*2*Math.PI/7-Math.PI/2+((i*13)%10-5)/30,rr=1+((i*37)%40-20)/200;return{x:CC[c][0]+Math.cos(a)*150*rr,y:CC[c][1]+Math.sin(a)*95*rr}});
+const adj=NM.map(()=>[]);const link=(a,b)=>{adj[a].push(b);adj[b].push(a)};
+for(let c=0;c<5;c++){const b=c*8;for(let k=1;k<=7;k++)link(b+k,b+k%7+1);[0,2,4,6].forEach(k=>link(b,b+k+1))}
+[[3,14],[4,13],[11,22],[10,23],[5,25],[4,26],[13,26],[12,33],[20,34],[21,33],[27,38],[28,37],[6,31]].forEach(([a,b])=>link(a,b));
+let o,t,cur,phase,pool,sel,tgt,conq,bon,over,logs,msg;
+const $=id=>document.getElementById(id),rnd=n=>Math.random()*n|0;
+const alive=p=>o.includes(p),cnt=p=>o.filter(x=>x==p).length;
+const dice=n=>Array.from({length:n},()=>1+rnd(6)).sort((a,b)=>b-a);
+const reinf=p=>Math.max(3,cnt(p)/3|0)+CT.reduce((s,c,k)=>s+(o.slice(k*8,k*8+8).every(x=>x==p)?c.b:0),0);
+const enemyN=i=>adj[i].filter(j=>o[j]!=o[i]);
+function log(s){logs.unshift(s)}
+function init(){const ids=[...Array(40).keys()].sort(()=>Math.random()-.5);o=Array(40);t=Array(40).fill(2);ids.forEach((id,k)=>o[id]=k%4);
+for(let p=0;p<4;p++){const mine=o.map((x,i)=>x==p?i:-1).filter(i=>i>=0);for(let k=0;k<14;k++)t[mine[rnd(10)]]++}
+bon=[0,0,0,0];over=false;logs=['A new game begins. Good luck, husky!'];start(0)}
+function start(p){cur=p;sel=tgt=null;conq=false;pool=reinf(p)+bon[p];log(`${P[p].e} ${P[p].n}: ${pool} troops to place${bon[p]?' (includes Treat)':''}.`);bon[p]=0;
+if(p==0){phase='reinforce';msg='Reinforce: click your territories'}else{phase='bot';msg=P[p].n+' is thinking…';render();setTimeout(()=>{bot(p);if(!over)end();render()},800)}render()}
+function end(){if(conq)bon[cur]=2;sel=tgt=null;let n=cur;do{n=(n+1)%4}while(!alive(n));start(n)}
+function checkOver(){const al=[0,1,2,3].filter(alive);if(al.length==1){over=true;msg=al[0]==0?'🏆 You conquered the kennel!':'💀 '+P[al[0]].n+' wins.'}else if(!alive(0)){over=true;msg='💀 Your pack was eliminated.'}}
+function round(a,d){const ad=Math.min(3,t[a]-1),dd=Math.min(2,t[d]),A=dice(ad),D=dice(dd);let al=0,dl=0;
+for(let k=0;k<Math.min(ad,dd);k++)A[k]>D[k]?dl++:al++;
+log(`${P[o[a]].n}: ${NM[a]} → ${NM[d]}  🎲[${A}] vs [${D}]  (−${al} / −${dl})`);
+t[a]-=al;t[d]-=dl;
+if(t[d]<=0){const old=o[d];o[d]=o[a];t[a]-=ad;t[d]=ad;conq=true;log(`✔ ${P[o[a]].n} captured ${NM[d]}.`);if(!alive(old))log(`☠ ${P[old].n} is eliminated.`);checkOver();return true}return false}
+function attack(a,d,multi,fl){let w;do{w=round(a,d)}while(multi&&!w&&!over&&t[a]>=2&&t[a]-t[d]>=fl);return w}
+function bot(p){const m=P[p].m;
+let mine=()=>o.map((x,i)=>x==p?i:-1).filter(i=>i>=0);
+for(;pool>0;pool--){const b=mine().filter(i=>enemyN(i).length);const sc=i=>(m==0?t[i]:m==2?-t[i]:0)+rnd(4);b.sort((x,y)=>sc(y)-sc(x));t[b[0]]++}
+for(let n=0;n<60&&!over;n++){let best=null,bs=-99;
+mine().forEach(a=>{if(t[a]>=2)enemyN(a).forEach(d=>{const df=t[a]-t[d];if(df<m)return;const k=Math.floor(d/8)*8;let s=df+rnd(3);if(o.slice(k,k+8).filter(x=>x!=p).length==1)s+=5;if(s>bs){bs=s;best=[a,d]}})});
+if(!best)break;attack(best[0],best[1],true,m-2)}
+const inn=mine().filter(i=>t[i]>=2&&!enemyN(i).length).sort((x,y)=>t[y]-t[x])[0];
+if(inn!=null){const b=adj[inn].filter(j=>o[j]==p&&enemyN(j).length)[0];if(b!=null){t[b]+=t[inn]-1;t[inn]=1;log(`${P[p].n} fortified ${NM[b]}.`)}}}
+function click(i){if(over||cur!=0)return;
+if(phase=='reinforce'){if(o[i]==0&&pool>0){t[i]++;pool--;if(!pool){phase='attack';msg='Attack: pick your territory, then a neighbor'}}}
+else if(phase=='attack'){if(o[i]==0){if(t[i]>=2){sel=i;tgt=null}}else if(sel!=null&&adj[sel].includes(i))tgt=i}
+else if(phase=='fortify'){if(sel!=null&&i!=sel&&o[i]==0&&adj[sel].includes(i)){t[i]+=t[sel]-1;t[sel]=1;log('You fortified '+NM[i]+'.');end()}else if(o[i]==0&&t[i]>=2)sel=i}
+render()}
+function go(multi){if(sel==null||tgt==null)return;const w=attack(sel,tgt,multi,-99);tgt=null;if(w)sel=t[sel]>=2?sel:null;if(t[sel]<2)sel=null;render()}
+$('bA').onclick=()=>go(false);$('bB').onclick=()=>go(true);
+$('bN').onclick=()=>{if(over){init();return}if(cur!=0)return;if(phase=='reinforce'&&pool>0)return;
+if(phase=='attack'){phase='fortify';sel=tgt=null;msg='Fortify: move troops, or skip'}else if(phase=='fortify')end();render()};
+$('map').onclick=e=>{const g=e.target.closest('[data-i]');if(g)click(+g.dataset.i)};
+function render(){
+let s='';
+CT.forEach((c,k)=>s+=`<ellipse cx="${CC[k][0]}" cy="${CC[k][1]+5}" rx="195" ry="140" fill="var(--card)" opacity=".45"/><text x="${CC[k][0]}" y="${CC[k][1]-128}" text-anchor="middle" font-size="16" fill="var(--mu)" font-weight="800">${c.n} (+${c.b})</text>`);
+const done=new Set();adj.forEach((l,i)=>l.forEach(j=>{const key=Math.min(i,j)+'-'+Math.max(i,j);if(done.has(key))return;done.add(key);s+=`<line x1="${pos[i].x}" y1="${pos[i].y}" x2="${pos[j].x}" y2="${pos[j].y}" stroke="var(--edge)" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round"/>`}));
+for(let i=0;i<40;i++){const{x,y}=pos[i];const isSel=i==sel,isT=i==tgt,can=phase=='attack'&&sel!=null&&adj[sel].includes(i)&&o[i]!=0,canF=phase=='fortify'&&sel!=null&&adj[sel].includes(i)&&o[i]==0;
+s+=`<g class="nd" data-i="${i}"><circle cx="${x}" cy="${y}" r="${isSel||isT?31:27}" fill="${P[o[i]].c}" stroke="${isSel?'#ffd400':isT?'#ff3b3b':can||canF?'#fff':'rgba(0,0,0,.35)'}" stroke-width="${isSel||isT||can||canF?5:2}" ${can||canF?'stroke-dasharray="6 4"':''}/>
+<text x="${x}" y="${y+8}" text-anchor="middle" font-size="24" font-weight="800" fill="#fff">${t[i]}</text>
+<text x="${x}" y="${y+48}" text-anchor="middle" font-size="14" paint-order="stroke" stroke="var(--sea)" stroke-width="3" font-weight="700" fill="var(--tx)">${NM[i]}</text></g>`}
+$('map').innerHTML=s;
+$('pls').innerHTML=P.map((p,k)=>`<div class="pl ${k==cur&&!over?'on':''} ${alive(k)?'':'dead'}" style="border-color:${p.c}"><span>${p.e} ${p.n}</span><span>${cnt(k)} lands · ${t.reduce((a,v,i)=>a+(o[i]==k?v:0),0)} troops</span></div>`).join('');
+$('msg').textContent=msg+(phase=='reinforce'&&!over?` (${pool} left)`:'');
+$('sub').textContent=over?'Press the button to play again.':cur==0?(phase=='attack'?(sel==null?'Select a territory with 2+ troops.':tgt==null?'Now click a highlighted neighbor.':`${NM[sel]} attacks ${NM[tgt]}.`):phase=='fortify'?'Pick a source, then an adjacent territory you own.':''):'';
+$('bA').disabled=$('bB').disabled=!(phase=='attack'&&sel!=null&&tgt!=null&&cur==0&&!over);
+$('bA').style.display=$('bB').style.display=phase=='attack'?'':'none';
+$('bN').disabled=!over&&(cur!=0||(phase=='reinforce'&&pool>0));
+$('bN').textContent=over?'Play again':phase=='attack'?'Go to fortify':phase=='fortify'?'Skip fortify, end turn':'Next';
+$('log').innerHTML=logs.slice(0,40).map(l=>`<div>${l}</div>`).join('')}
+init();
+</script></body></html>
