@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dogpen Animate</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f5f5; }
+        header { background: white; border-bottom: 3px solid #e74c3c; padding: 1.5rem 2rem; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .header-content { max-width: 1400px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+        .logo { font-size: 1.5rem; font-weight: 800; }
+        .btn { background: #e74c3c; color: white; border: none; padding: 0.7rem 1.5rem; border-radius: 6px; cursor: pointer; margin: 0 0.25rem; font-size: 0.85rem; font-weight: 600; }
+        .btn:hover { background: #c0392b; }
+        .btn-secondary { background: #3498db; }
+        .btn-secondary:hover { background: #2980b9; }
+        .container { max-width: 1200px; margin: 2rem auto; padding: 0 2rem; }
+        .editor { background: white; border-radius: 12px; padding: 2rem; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 2rem; }
+        .toolbar { margin-bottom: 1.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+        .toolbar-btn { background: #f0f0f0; border: 1px solid #ddd; padding: 0.6rem 1rem; border-radius: 4px; cursor: pointer; font-size: 0.85rem; }
+        .toolbar-btn:hover { background: #e74c3c; color: white; }
+        .theme-btn { padding: 0.5rem 1rem; border: 2px solid #ddd; background: white; border-radius: 4px; cursor: pointer; font-size: 0.85rem; }
+        .theme-btn.active { border-color: #e74c3c; background: #fff3e0; }
+        .dim-control { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; }
+        .slide-editor { border: 2px solid #ddd; border-radius: 8px; padding: 2rem; background: #f9f9f9; margin-bottom: 1.5rem; min-height: 400px; position: relative; }
+        .slide-editor.has-bg, .slide.has-bg { color: white; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
+        .blue   { background: linear-gradient(135deg, #3498db 0%, #2980b9 100%); color: white; }
+        .red    { background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%); color: white; }
+        .green  { background: linear-gradient(135deg, #27ae60 0%, #229954 100%); color: white; }
+        .purple { background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%); color: white; }
+        .slide-title-input { font-size: 2rem; font-weight: bold; border: none; background: transparent; color: inherit; width: 100%; margin-bottom: 2rem; padding: 1rem 0; text-shadow: inherit; }
+        .slide-title-input::placeholder { color: rgba(255,255,255,0.7); }
+        .slide-content-input { font-size: 1.1rem; border: none; background: transparent; color: inherit; width: 100%; min-height: 250px; padding: 1rem; text-shadow: inherit; }
+        .slide-content-input::placeholder { color: rgba(255,255,255,0.7); }
+        .slide-counter { position: absolute; top: 1rem; right: 1rem; color: inherit; opacity: 0.8; }
+        .controls { margin-top: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+        .slideshow-view { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: black; z-index: 1000; }
+        #slidesContainer { width: 100%; height: 100%; }
+        .slide { display: none; width: 100%; height: 100%; padding: 4rem; box-sizing: border-box; }
+        .slide.active { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+        .slide-title { font-size: 3rem; font-weight: bold; margin-bottom: 2rem; }
+        .slide-content { font-size: 1.5rem; line-height: 1.8; white-space: pre-wrap; }
+        .close-slideshow { position: absolute; top: 1rem; right: 2rem; color: white; font-size: 2rem; cursor: pointer; z-index: 2; }
+        #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #2c3e50; color: white; padding: 0.8rem 1.5rem; border-radius: 6px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 3000; }
+        #toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <a href="dogpen-home.html" class="logo" style="text-decoration: none; color: inherit;">🎬 Dogpen Animate</a>
+            <div>
+                <button class="btn btn-secondary" onclick="startPresentation()">🎬 Present</button>
+                <button class="btn" onclick="createNewSlide()">➕ New Slide</button>
+                <button class="btn" onclick="deleteCurrentSlide()">🗑️ Delete</button>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="editor">
+            <div class="toolbar">
+                <button class="toolbar-btn" onclick="insertText('## Heading')">H2</button>
+                <button class="toolbar-btn" onclick="insertText('**Bold**')">Bold</button>
+                <button class="toolbar-btn" onclick="insertText('*Italic*')">Italic</button>
+                <button class="toolbar-btn" onclick="insertText('• Bullet')">Bullet</button>
+            </div>
+
+            <div class="toolbar" style="border-bottom: 1px solid #ddd; padding-bottom: 1rem; margin-bottom: 1rem;">
+                <span style="margin-right: 0.5rem; font-weight: 600;">Themes:</span>
+                <button class="theme-btn active" onclick="setTheme('blue', this)">Blue</button>
+                <button class="theme-btn" onclick="setTheme('red', this)">Red</button>
+                <button class="theme-btn" onclick="setTheme('green', this)">Green</button>
+                <button class="theme-btn" onclick="setTheme('purple', this)">Purple</button>
+            </div>
+
+            <div class="toolbar" style="border-bottom: 1px solid #ddd; padding-bottom: 1rem; margin-bottom: 1rem;">
+                <span style="margin-right: 0.5rem; font-weight: 600;">Background:</span>
+                <button class="toolbar-btn" onclick="document.getElementById('bgFile').click()">🖼️ Upload Image</button>
+                <button class="toolbar-btn" onclick="removeBackground()">🚫 Remove</button>
+                <label class="dim-control">Darken
+                    <input type="range" id="dimSlider" min="0" max="80" value="30" oninput="setDim(this.value)">
+                </label>
+                <input type="file" id="bgFile" accept="image/*" style="display:none" onchange="uploadBackground(this)">
+            </div>
+
+            <div class="slide-editor blue" id="slideEditor">
+                <div class="slide-counter"><span id="slideNum">1</span> / <span id="totalSlides">1</span></div>
+                <input type="text" id="slideTitle" class="slide-title-input" placeholder="Slide Title">
+                <textarea id="slideContent" class="slide-content-input" placeholder="Slide content..."></textarea>
+            </div>
+
+            <div class="controls">
+                <div style="display: flex; gap: 0.5rem;">
+                    <button class="btn" onclick="prevSlide()">← Previous</button>
+                    <button class="btn" onclick="nextSlide()">Next →</button>
+                </div>
+                <button class="btn" onclick="saveCurrentSlide()">💾 Save</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="slideshow-view" id="slideshowView">
+        <span class="close-slideshow" onclick="endPresentation()">✕</span>
+        <div id="slidesContainer"></div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+        const DEFAULT_SLIDES = [
+            { title: 'Welcome', content: 'Dogpen Animate', theme: 'blue', bg: '', dim: 30 },
+            { title: 'Slide 2', content: 'Your content here', theme: 'blue', bg: '', dim: 30 }
+        ];
+        let slides;
+        try { slides = JSON.parse(localStorage.getItem('dogpen_slides')) || DEFAULT_SLIDES; }
+        catch (e) { slides = DEFAULT_SLIDES; }
+        let currentSlide = 0;
+        let currentTheme = 'blue';
+
+        function toast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            clearTimeout(toast.timer);
+            toast.timer = setTimeout(() => t.classList.remove('show'), 2200);
+        }
+
+        function persistSlides() {
+            try {
+                localStorage.setItem('dogpen_slides', JSON.stringify(slides));
+                return true;
+            } catch (e) {
+                toast('⚠️ Storage full - try a smaller image or remove other backgrounds');
+                return false;
+            }
+        }
+
+        function syncFromInputs() {
+            const s = slides[currentSlide];
+            s.title = document.getElementById('slideTitle').value;
+            s.content = document.getElementById('slideContent').value;
+            s.theme = currentTheme;
+        }
+
+        // Apply background styling to an element (editor or presentation slide)
+        function applyBg(el, slide) {
+            if (slide.bg) {
+                const d = (slide.dim == null ? 30 : slide.dim) / 100;
+                el.style.backgroundImage = `linear-gradient(rgba(0,0,0,${d}), rgba(0,0,0,${d})), url("${slide.bg}")`;
+                el.style.backgroundSize = 'cover';
+                el.style.backgroundPosition = 'center';
+                el.classList.add('has-bg');
+            } else {
+                el.style.backgroundImage = '';
+                el.style.backgroundSize = '';
+                el.style.backgroundPosition = '';
+                el.classList.remove('has-bg');
+            }
+        }
+
+        function renderSlides() {
+            const s = slides[currentSlide];
+            document.getElementById('totalSlides').textContent = slides.length;
+            document.getElementById('slideNum').textContent = currentSlide + 1;
+            document.getElementById('slideTitle').value = s.title;
+            document.getElementById('slideContent').value = s.content;
+            currentTheme = s.theme || 'blue';
+            const editor = document.getElementById('slideEditor');
+            editor.className = 'slide-editor ' + currentTheme;
+            applyBg(editor, s);
+            document.getElementById('dimSlider').value = s.dim == null ? 30 : s.dim;
+
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.textContent.toLowerCase() === currentTheme);
+            });
+        }
+
+        function saveCurrentSlide(silent) {
+            syncFromInputs();
+            if (persistSlides() && silent !== true) toast('✅ Slide saved');
+        }
+
+        function createNewSlide() {
+            syncFromInputs();
+            slides.push({ title: 'New Slide', content: 'Add content...', theme: currentTheme, bg: '', dim: 30 });
+            currentSlide = slides.length - 1;
+            persistSlides();
+            renderSlides();
+        }
+
+        function deleteCurrentSlide() {
+            if (slides.length <= 1) { toast('Need at least one slide'); return; }
+            slides.splice(currentSlide, 1);
+            currentSlide = Math.max(0, currentSlide - 1);
+            persistSlides();
+            renderSlides();
+            toast('Slide deleted');
+        }
+
+        function nextSlide() {
+            saveCurrentSlide(true);
+            if (currentSlide < slides.length - 1) { currentSlide++; renderSlides(); }
+        }
+
+        function prevSlide() {
+            saveCurrentSlide(true);
+            if (currentSlide > 0) { currentSlide--; renderSlides(); }
+        }
+
+        function setTheme(theme, btn) {
+            currentTheme = theme;
+            slides[currentSlide].theme = theme;
+            const editor = document.getElementById('slideEditor');
+            editor.className = 'slide-editor ' + theme;
+            applyBg(editor, slides[currentSlide]);
+            document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+        }
+
+        // ---- Background images ----
+        function uploadBackground(input) {
+            const file = input.files[0];
+            input.value = '';
+            if (!file) return;
+            if (!file.type.startsWith('image/')) { toast('Please choose an image file'); return; }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    // Shrink to max 1600px wide so it fits in browser storage
+                    const maxW = 1600;
+                    const scale = Math.min(1, maxW / img.width);
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#fff';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                    syncFromInputs();
+                    const s = slides[currentSlide];
+                    const previous = s.bg;
+                    s.bg = canvas.toDataURL('image/jpeg', 0.8);
+                    if (persistSlides()) {
+                        renderSlides();
+                        toast('🖼️ Background added');
+                    } else {
+                        s.bg = previous;
+                    }
+                };
+                img.onerror = () => toast('Could not read that image');
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeBackground() {
+            if (!slides[currentSlide].bg) { toast('No background on this slide'); return; }
+            syncFromInputs();
+            slides[currentSlide].bg = '';
+            persistSlides();
+            renderSlides();
+            toast('Background removed');
+        }
+
+        function setDim(value) {
+            slides[currentSlide].dim = parseInt(value, 10);
+            applyBg(document.getElementById('slideEditor'), slides[currentSlide]);
+            persistSlides();
+        }
+
+        function insertText(text) {
+            const ta = document.getElementById('slideContent');
+            const start = ta.selectionStart;
+            ta.value = ta.value.substring(0, start) + text + ta.value.substring(start);
+        }
+
+        // ---- Presentation ----
+        function startPresentation() {
+            saveCurrentSlide(true);
+            const container = document.getElementById('slidesContainer');
+            container.innerHTML = '';
+
+            slides.forEach((slide, idx) => {
+                const div = document.createElement('div');
+                div.className = 'slide ' + (slide.theme || 'blue') + (idx === 0 ? ' active' : '');
+                const title = document.createElement('div');
+                title.className = 'slide-title';
+                title.textContent = slide.title;
+                const content = document.createElement('div');
+                content.className = 'slide-content';
+                content.textContent = slide.content;
+                div.appendChild(title);
+                div.appendChild(content);
+                applyBg(div, slide);
+                container.appendChild(div);
+            });
+
+            document.getElementById('slideshowView').style.display = 'block';
+            document.addEventListener('keydown', handleSlideshowKeys);
+        }
+
+        function endPresentation() {
+            document.getElementById('slideshowView').style.display = 'none';
+            document.removeEventListener('keydown', handleSlideshowKeys);
+        }
+
+        function handleSlideshowKeys(e) {
+            const els = Array.from(document.querySelectorAll('.slide'));
+            const idx = els.findIndex(s => s.classList.contains('active'));
+            if ((e.key === 'ArrowRight' || e.key === ' ') && idx < els.length - 1) {
+                els[idx].classList.remove('active');
+                els[idx + 1].classList.add('active');
+            } else if (e.key === 'ArrowLeft' && idx > 0) {
+                els[idx].classList.remove('active');
+                els[idx - 1].classList.add('active');
+            } else if (e.key === 'Escape') {
+                endPresentation();
+            }
+        }
+
+        renderSlides();
+    </script>
+</body>
+</html>

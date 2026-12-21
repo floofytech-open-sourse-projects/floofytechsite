@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dogpen Log - PDF Changelog Tracker</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f5f5; }
+        body.dark-mode { background: #1a1a1a; color: #e0e0e0; }
+        
+        header { background: white; border-bottom: 3px solid #e74c3c; padding: 1.5rem 2rem; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        body.dark-mode header { background: #2a2a2a; }
+        
+        .header-content { max-width: 1400px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+        .logo { font-size: 1.5rem; font-weight: 800; }
+        .header-actions { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+        
+        .btn { background: #e74c3c; color: white; border: none; padding: 0.7rem 1.5rem; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.85rem; transition: all 0.3s; }
+        .btn:hover { background: #c0392b; transform: translateY(-2px); }
+        .btn-secondary { background: #3498db; }
+        .btn-secondary:hover { background: #2980b9; }
+        
+        .container { max-width: 1400px; margin: 2rem auto; padding: 0 2rem; }
+        
+        .tabs { display: flex; gap: 1rem; margin-bottom: 2rem; border-bottom: 2px solid #ddd; }
+        .tab { padding: 1rem 2rem; cursor: pointer; font-weight: 600; border-bottom: 3px solid transparent; transition: all 0.3s; }
+        .tab:hover { color: #e74c3c; }
+        .tab.active { border-bottom-color: #e74c3c; color: #e74c3c; }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        .toolbar { background: white; border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem; display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        body.dark-mode .toolbar { background: #2a2a2a; }
+        
+        .search-box { flex: 1; min-width: 200px; padding: 0.75rem; border: 2px solid #ddd; border-radius: 6px; font-size: 1rem; }
+        body.dark-mode .search-box { background: #333; border-color: #444; color: #e0e0e0; }
+        
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+        .stat-box { background: white; padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        body.dark-mode .stat-box { background: #2a2a2a; }
+        .stat-value { font-size: 2rem; font-weight: bold; color: #e74c3c; }
+        .stat-label { font-size: 0.85rem; color: #999; margin-top: 0.5rem; }
+        body.dark-mode .stat-label { color: #888; }
+        
+        .pdf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .pdf-card { background: white; border-radius: 12px; overflow: hidden; cursor: pointer; transition: all 0.3s; box-shadow: 0 2px 8px rgba(0,0,0,0.1); display: flex; flex-direction: column; }
+        body.dark-mode .pdf-card { background: #2a2a2a; }
+        .pdf-card:hover { transform: translateY(-8px); box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        
+        .pdf-thumbnail { width: 100%; height: 200px; background: #f0f0f0; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; }
+        body.dark-mode .pdf-thumbnail { background: #333; }
+        
+        .pdf-thumbnail canvas { max-width: 100%; max-height: 100%; }
+        .pdf-thumbnail-placeholder { font-size: 4rem; text-align: center; }
+        
+        .pdf-info { padding: 1.5rem; flex-grow: 1; display: flex; flex-direction: column; }
+        
+        .pdf-name { font-weight: 600; margin-bottom: 0.5rem; word-break: break-word; }
+        .pdf-date { font-size: 0.8rem; color: #999; margin-bottom: 1rem; }
+        body.dark-mode .pdf-date { color: #888; }
+        
+        .pdf-actions { display: flex; gap: 0.5rem; margin-top: auto; }
+        .pdf-btn { flex: 1; padding: 0.5rem; border: 1px solid #ddd; background: white; border-radius: 4px; cursor: pointer; font-size: 0.75rem; transition: all 0.2s; }
+        body.dark-mode .pdf-btn { background: #333; border-color: #444; color: #e0e0e0; }
+        .pdf-btn:hover { background: #f5f5f5; border-color: #e74c3c; }
+        body.dark-mode .pdf-btn:hover { background: #444; }
+        
+        .changelog-item { background: white; border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem; border-left: 4px solid #e74c3c; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        body.dark-mode .changelog-item { background: #2a2a2a; }
+        
+        .changelog-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem; }
+        .changelog-pdf { font-weight: 700; color: #e74c3c; }
+        .changelog-version { background: #f0f0f0; padding: 0.3rem 0.8rem; border-radius: 4px; font-size: 0.85rem; font-weight: 600; }
+        body.dark-mode .changelog-version { background: #333; }
+        
+        .changelog-date { font-size: 0.85rem; color: #999; }
+        body.dark-mode .changelog-date { color: #888; }
+        
+        .changelog-content { color: #555; line-height: 1.6; margin-bottom: 1rem; }
+        body.dark-mode .changelog-content { color: #ccc; }
+        
+        .changelog-type { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 3px; font-size: 0.75rem; font-weight: 600; margin-right: 0.5rem; margin-bottom: 0.5rem; }
+        .type-added { background: #d4edda; color: #155724; }
+        .type-fixed { background: #d1ecf1; color: #0c5460; }
+        .type-changed { background: #fff3cd; color: #856404; }
+        .type-removed { background: #f8d7da; color: #721c24; }
+        
+        .empty-state { text-align: center; padding: 3rem; background: white; border-radius: 12px; margin-bottom: 2rem; }
+        body.dark-mode .empty-state { background: #2a2a2a; }
+        
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.show { display: flex; }
+        
+        .modal-content { background: white; border-radius: 12px; padding: 2rem; max-width: 600px; width: 90%; box-shadow: 0 8px 32px rgba(0,0,0,0.2); max-height: 90vh; overflow-y: auto; }
+        body.dark-mode .modal-content { background: #2a2a2a; }
+        
+        .modal-header { font-size: 1.3rem; font-weight: 700; margin-bottom: 1.5rem; }
+        .modal-input, .modal-textarea { width: 100%; padding: 0.75rem; border: 2px solid #ddd; border-radius: 6px; font-size: 1rem; margin-bottom: 1rem; font-family: inherit; }
+        body.dark-mode .modal-input, body.dark-mode .modal-textarea { background: #333; border-color: #444; color: #e0e0e0; }
+        
+        .modal-buttons { display: flex; gap: 1rem; justify-content: flex-end; }
+
+        .pdf-viewer-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 2000; overflow: auto; }
+        .pdf-viewer-overlay.show { display: block; }
+
+        .pdf-viewer-container { max-width: 1000px; margin: 2rem auto; background: white; border-radius: 12px; padding: 2rem; box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+        body.dark-mode .pdf-viewer-container { background: #2a2a2a; }
+
+        .pdf-canvas { max-width: 100%; height: auto; display: block; margin: 1rem 0; }
+
+        .pdf-controls { display: flex; gap: 1rem; justify-content: center; align-items: center; margin: 1rem 0; flex-wrap: wrap; }
+
+        .close-btn { position: fixed; top: 20px; right: 20px; background: #e74c3c; color: white; border: none; padding: 0.7rem 1.5rem; border-radius: 6px; cursor: pointer; font-weight: 600; z-index: 2001; }
+        #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #2c3e50; color: white; padding: 0.8rem 1.5rem; border-radius: 6px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 3000; max-width: 90%; }
+        #toast.show { opacity: 1; }
+        #confirmModal { z-index: 2500; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <a href="dogpen-home.html" class="logo" style="text-decoration: none; color: inherit;">📋 Dogpen Log</a>
+            <div class="header-actions">
+                <button class="btn btn-secondary" onclick="toggleDarkMode()">🌙 Dark</button>
+                <button class="btn" onclick="openUploadModal()">📤 Upload PDF</button>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Tabs -->
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('pdfs')">📄 PDFs</div>
+            <div class="tab" onclick="switchTab('changelog')">📝 Changelog</div>
+            <div class="tab" onclick="switchTab('versions')">📊 Versions</div>
+        </div>
+
+        <!-- PDFs Tab -->
+        <div id="pdfs" class="tab-content active">
+            <div class="stats">
+                <div class="stat-box">
+                    <div class="stat-value" id="pdfCount">0</div>
+                    <div class="stat-label">PDFs</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="changeCount">0</div>
+                    <div class="stat-label">Changes</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="totalSize">0 MB</div>
+                    <div class="stat-label">Total Size</div>
+                </div>
+            </div>
+
+            <div class="toolbar">
+                <input type="text" class="search-box" id="searchBox" placeholder="Search PDFs..." onkeyup="filterPDFs(this.value)">
+                <button class="btn btn-secondary" onclick="sortPDFs()">↑↓ Sort</button>
+            </div>
+
+            <div id="emptyState" class="empty-state">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">📄</div>
+                <p>No PDFs yet. Upload a PDF to track changes!</p>
+                <button class="btn" onclick="openUploadModal()" style="margin-top: 1rem;">Upload PDF</button>
+            </div>
+
+            <div class="pdf-grid" id="pdfGrid"></div>
+        </div>
+
+        <!-- Changelog Tab -->
+        <div id="changelog" class="tab-content">
+            <div class="toolbar">
+                <input type="text" class="search-box" id="changelogSearch" placeholder="Search changelog..." onkeyup="filterChangelog(this.value)">
+                <button class="btn" onclick="openChangelogModal()" style="margin-left: auto;">➕ Add Entry</button>
+            </div>
+            <div id="changelogList"></div>
+        </div>
+
+        <!-- Versions Tab -->
+        <div id="versions" class="tab-content">
+            <div class="toolbar">
+                <select id="versionPdfSelect" class="search-box" onchange="showVersions(this.value)">
+                    <option value="">Select PDF...</option>
+                </select>
+            </div>
+            <div id="versionsList"></div>
+        </div>
+    </div>
+
+    <!-- PDF Viewer -->
+    <div id="pdfViewerOverlay" class="pdf-viewer-overlay">
+        <button class="close-btn" onclick="closePDFViewer()">✕ Close</button>
+        <div class="pdf-viewer-container">
+            <div class="pdf-controls">
+                <button class="btn btn-secondary" id="prevPageBtn" onclick="previousPage()">← Prev</button>
+                <span id="pageInfo" style="font-weight: 600;">Page 1</span>
+                <button class="btn btn-secondary" id="nextPageBtn" onclick="nextPage()">Next →</button>
+            </div>
+            <canvas id="pdfCanvas" class="pdf-canvas"></canvas>
+        </div>
+    </div>
+
+    <!-- Upload PDF Modal -->
+    <div class="modal" id="uploadModal">
+        <div class="modal-content">
+            <div class="modal-header">Upload PDF</div>
+            <input type="text" id="pdfName" class="modal-input" placeholder="PDF Name (e.g., Design-v1.0)">
+            <input type="file" id="pdfFile" class="modal-input" accept=".pdf">
+            <div class="modal-buttons">
+                <button class="btn btn-secondary" onclick="closeUploadModal()">Cancel</button>
+                <button class="btn" onclick="uploadPDF()">Upload</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Changelog Modal -->
+    <div class="modal" id="changelogModal">
+        <div class="modal-content">
+            <div class="modal-header">Add Changelog Entry</div>
+            <select id="changelogPdf" class="modal-input" onchange="updateVersion()">
+                <option value="">Select PDF...</option>
+            </select>
+            <input type="text" id="changelogVersion" class="modal-input" placeholder="Version (e.g., 1.0.1)">
+            <select id="changelogType" class="modal-input">
+                <option value="added">✨ Added</option>
+                <option value="fixed">🐛 Fixed</option>
+                <option value="changed">♻️ Changed</option>
+                <option value="removed">🗑️ Removed</option>
+            </select>
+            <textarea id="changelogText" class="modal-textarea" placeholder="Describe the changes..." rows="5"></textarea>
+            <div class="modal-buttons">
+                <button class="btn btn-secondary" onclick="closeChangelogModal()">Cancel</button>
+                <button class="btn" onclick="addChangelog()">Add Entry</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="confirmModal">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="modal-header">Are you sure?</div>
+            <p id="confirmText" style="margin-bottom: 1.5rem;"></p>
+            <div class="modal-buttons">
+                <button class="btn btn-secondary" onclick="confirmNo()">Cancel</button>
+                <button class="btn" onclick="confirmYes()">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        let pdfs = JSON.parse(localStorage.getItem('dogpen_pdfs') || '[]');
+        let changelogs = JSON.parse(localStorage.getItem('dogpen_changelogs') || '[]');
+        let darkMode = localStorage.getItem('dogpen_darkMode') === 'true';
+        let currentPdfDoc = null;
+        let currentPage = 1;
+        let totalPages = 1;
+
+
+        // ---- helpers: base64 storage, toast, in-page confirm ----
+        function bufToB64(buf) {
+            const bytes = new Uint8Array(buf);
+            let bin = '';
+            for (let i = 0; i < bytes.length; i += 0x8000) {
+                bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+            }
+            return btoa(bin);
+        }
+        function b64ToBytes(b64) {
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return bytes;
+        }
+        function toast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            clearTimeout(toast.timer);
+            toast.timer = setTimeout(() => t.classList.remove('show'), 3500);
+        }
+        let confirmCallback = null;
+        function askConfirm(msg, cb) {
+            confirmCallback = cb;
+            document.getElementById('confirmText').textContent = msg;
+            document.getElementById('confirmModal').classList.add('show');
+        }
+        function confirmYes() {
+            document.getElementById('confirmModal').classList.remove('show');
+            if (confirmCallback) confirmCallback();
+            confirmCallback = null;
+        }
+        function confirmNo() {
+            document.getElementById('confirmModal').classList.remove('show');
+            confirmCallback = null;
+        }
+
+        // Dark Mode
+        function toggleDarkMode() {
+            darkMode = !darkMode;
+            document.body.classList.toggle('dark-mode');
+            localStorage.setItem('dogpen_darkMode', darkMode);
+        }
+
+        // Tabs
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+            document.getElementById(tab).classList.add('active');
+            event.target.classList.add('active');
+            if (tab === 'versions') updateVersionSelect();
+        }
+
+        // Upload PDF
+        function openUploadModal() {
+            document.getElementById('uploadModal').classList.add('show');
+        }
+
+        function closeUploadModal() {
+            document.getElementById('uploadModal').classList.remove('show');
+            document.getElementById('pdfName').value = '';
+            document.getElementById('pdfFile').value = '';
+        }
+
+        function uploadPDF() {
+            const name = document.getElementById('pdfName').value.trim();
+            const file = document.getElementById('pdfFile').files[0];
+            if (!name || !file) {
+                toast('Please fill all fields');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                pdfs.push({
+                    id: Date.now(),
+                    name: name,
+                    fileName: file.name,
+                    size: file.size,
+                    type: file.type,
+                    data: bufToB64(e.target.result),
+                    created: new Date().toISOString(),
+                    currentVersion: '1.0.0'
+                });
+                if (!savePDFs()) { pdfs.pop(); return; }
+                renderPDFs();
+                closeUploadModal();
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Generate Thumbnail
+        async function generatePDFThumbnail(pdfData, containerId) {
+            try {
+                const pdf = await pdfjsLib.getDocument({ data: b64ToBytes(pdfData) }).promise;
+                const page = await pdf.getPage(1);
+                const viewport = page.getViewport({ scale: 0.6 });
+                
+                const canvas = document.createElement('canvas');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                
+                const context = canvas.getContext('2d');
+                await page.render({ canvasContext: context, viewport: viewport }).promise;
+                
+                const container = document.getElementById(containerId);
+                if (container) {
+                    container.innerHTML = '';
+                    container.appendChild(canvas);
+                }
+            } catch (e) {
+                console.error('Thumbnail error:', e);
+            }
+        }
+
+        // View PDF
+        function viewPDF(id) {
+            const pdf = pdfs.find(p => p.id === id);
+            if (!pdf || typeof pdf.data !== 'string') {
+                toast('This PDF was saved in an old format - please delete it and upload it again.');
+                return;
+            }
+            
+            currentPage = 1;
+            totalPages = 1;
+            
+            pdfjsLib.getDocument({ data: b64ToBytes(pdf.data) }).promise
+                .then(doc => {
+                    currentPdfDoc = doc;
+                    totalPages = doc.numPages;
+                    document.getElementById('pdfViewerOverlay').classList.add('show');
+                    renderPage();
+                })
+                .catch(err => {
+                    console.error('PDF error:', err);
+                    toast('Error loading PDF: ' + err.message);
+                });
+        }
+
+        // Render Page
+        function renderPage() {
+            if (!currentPdfDoc) return;
+            
+            currentPdfDoc.getPage(currentPage).then(page => {
+                const canvas = document.getElementById('pdfCanvas');
+                const ctx = canvas.getContext('2d');
+                const viewport = page.getViewport({ scale: 1.5 });
+                
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                
+                page.render({ canvasContext: ctx, viewport: viewport }).promise
+                    .then(() => {
+                        document.getElementById('pageInfo').textContent = `Page ${currentPage} of ${totalPages}`;
+                        document.getElementById('prevPageBtn').disabled = currentPage <= 1;
+                        document.getElementById('nextPageBtn').disabled = currentPage >= totalPages;
+                    })
+                    .catch(err => console.error('Render error:', err));
+            })
+            .catch(err => console.error('Page error:', err));
+        }
+
+        function previousPage() {
+            if (currentPage > 1) {
+                currentPage--;
+                renderPage();
+            }
+        }
+
+        function nextPage() {
+            if (currentPage < totalPages) {
+                currentPage++;
+                renderPage();
+            }
+        }
+
+        function closePDFViewer() {
+            document.getElementById('pdfViewerOverlay').classList.remove('show');
+            currentPdfDoc = null;
+        }
+
+        // Render PDFs
+        function renderPDFs() {
+            const grid = document.getElementById('pdfGrid');
+            const empty = document.getElementById('emptyState');
+
+            if (pdfs.length === 0) {
+                grid.innerHTML = '';
+                empty.style.display = 'block';
+                updateStats();
+                return;
+            }
+
+            empty.style.display = 'none';
+            grid.innerHTML = '';
+
+            pdfs.forEach(pdf => {
+                const card = document.createElement('div');
+                card.className = 'pdf-card';
+                const pdfChanges = changelogs.filter(c => c.pdfId === pdf.id).length;
+                const thumbnailId = `thumbnail-${pdf.id}`;
+                
+                card.innerHTML = `
+                    <div class="pdf-thumbnail" id="${thumbnailId}">
+                        <div class="pdf-thumbnail-placeholder">📄</div>
+                    </div>
+                    <div class="pdf-info">
+                        <div class="pdf-name">${pdf.name}</div>
+                        <div class="pdf-date">v${pdf.currentVersion} • ${pdfChanges} changes</div>
+                        <div class="pdf-actions">
+                            <button class="pdf-btn" onclick="viewPDF(${pdf.id})" title="View PDF">👁️</button>
+                            <button class="pdf-btn" onclick="addEntry(${pdf.id})" title="Add Changelog">✏️</button>
+                            <button class="pdf-btn" onclick="deletePDF(${pdf.id})" title="Delete">🗑️</button>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+                
+                generatePDFThumbnail(pdf.data, thumbnailId);
+            });
+
+            updateStats();
+        }
+
+        function deletePDF(id) {
+            askConfirm('Delete this PDF and all its changelogs?', () => {
+                pdfs = pdfs.filter(p => p.id !== id);
+                changelogs = changelogs.filter(c => c.pdfId !== id);
+                savePDFs();
+                saveChangelogs();
+                renderPDFs();
+                renderChangelog();
+            });
+        }
+
+        function filterPDFs(query) {
+            document.querySelectorAll('.pdf-card').forEach(card => {
+                const name = card.querySelector('.pdf-name').textContent.toLowerCase();
+                card.style.display = name.includes(query.toLowerCase()) ? 'block' : 'none';
+            });
+        }
+
+        function sortPDFs() {
+            pdfs.sort((a, b) => new Date(b.created) - new Date(a.created));
+            savePDFs();
+            renderPDFs();
+        }
+
+        // Changelog
+        function openChangelogModal() {
+            updatePdfSelect();
+            document.getElementById('changelogModal').classList.add('show');
+        }
+
+        function addEntry(pdfId) {
+            document.getElementById('changelogPdf').value = pdfId;
+            updateVersion();
+            updatePdfSelect();
+            document.getElementById('changelogModal').classList.add('show');
+        }
+
+        function closeChangelogModal() {
+            document.getElementById('changelogModal').classList.remove('show');
+            document.getElementById('changelogVersion').value = '';
+            document.getElementById('changelogText').value = '';
+        }
+
+        function updateVersion() {
+            const pdfId = parseInt(document.getElementById('changelogPdf').value);
+            const pdf = pdfs.find(p => p.id === pdfId);
+            if (pdf) {
+                const nextVersion = incrementVersion(pdf.currentVersion);
+                document.getElementById('changelogVersion').value = nextVersion;
+            }
+        }
+
+        function updatePdfSelect() {
+            const select = document.getElementById('changelogPdf');
+            select.innerHTML = '<option value="">Select PDF...</option>';
+            pdfs.forEach(pdf => {
+                const option = document.createElement('option');
+                option.value = pdf.id;
+                option.textContent = pdf.name;
+                select.appendChild(option);
+            });
+        }
+
+        function updateVersionSelect() {
+            const select = document.getElementById('versionPdfSelect');
+            select.innerHTML = '<option value="">Select PDF...</option>';
+            pdfs.forEach(pdf => {
+                const option = document.createElement('option');
+                option.value = pdf.id;
+                option.textContent = pdf.name;
+                select.appendChild(option);
+            });
+        }
+
+        function incrementVersion(version) {
+            const parts = version.split('.');
+            parts[2] = (parseInt(parts[2]) + 1).toString();
+            return parts.join('.');
+        }
+
+        function addChangelog() {
+            const pdfId = parseInt(document.getElementById('changelogPdf').value);
+            const version = document.getElementById('changelogVersion').value;
+            const type = document.getElementById('changelogType').value;
+            const text = document.getElementById('changelogText').value;
+
+            if (!pdfId || !version || !text) {
+                toast('Please fill all fields');
+                return;
+            }
+
+            const pdf = pdfs.find(p => p.id === pdfId);
+            pdf.currentVersion = version;
+
+            changelogs.push({
+                id: Date.now(),
+                pdfId: pdfId,
+                version: version,
+                type: type,
+                text: text,
+                date: new Date().toISOString()
+            });
+
+            savePDFs();
+            saveChangelogs();
+            renderChangelog();
+            closeChangelogModal();
+            renderPDFs();
+        }
+
+        function renderChangelog() {
+            const list = document.getElementById('changelogList');
+            if (changelogs.length === 0) {
+                list.innerHTML = '<div class="empty-state"><p>No changelog entries yet. <button class="btn" onclick="openChangelogModal()">Add one now</button></p></div>';
+                return;
+            }
+
+            list.innerHTML = '';
+            const sorted = [...changelogs].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            sorted.forEach(entry => {
+                const pdf = pdfs.find(p => p.id === entry.pdfId);
+                if (!pdf) return;
+
+                const typeClass = `type-${entry.type}`;
+                const typeLabel = { added: '✨ Added', fixed: '🐛 Fixed', changed: '♻️ Changed', removed: '🗑️ Removed' }[entry.type];
+
+                const item = document.createElement('div');
+                item.className = 'changelog-item';
+                item.innerHTML = `
+                    <div class="changelog-header">
+                        <span class="changelog-pdf">${pdf.name}</span>
+                        <span class="changelog-version">v${entry.version}</span>
+                    </div>
+                    <div class="changelog-date">${new Date(entry.date).toLocaleDateString()}</div>
+                    <div style="margin: 1rem 0;">
+                        <span class="changelog-type ${typeClass}">${typeLabel}</span>
+                    </div>
+                    <div class="changelog-content">${entry.text}</div>
+                    <button class="pdf-btn" onclick="deleteChangelog(${entry.id})">🗑️ Delete</button>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function filterChangelog(query) {
+            document.querySelectorAll('.changelog-item').forEach(item => {
+                const text = item.textContent.toLowerCase();
+                item.style.display = text.includes(query.toLowerCase()) ? 'block' : 'none';
+            });
+        }
+
+        function deleteChangelog(id) {
+            askConfirm('Delete this changelog entry?', () => {
+                changelogs = changelogs.filter(c => c.id !== id);
+                saveChangelogs();
+                renderChangelog();
+                renderPDFs();
+            });
+        }
+
+        function showVersions(pdfId) {
+            if (!pdfId) {
+                document.getElementById('versionsList').innerHTML = '';
+                return;
+            }
+
+            const pdf = pdfs.find(p => p.id === parseInt(pdfId));
+            const pdfChanges = changelogs.filter(c => c.pdfId === parseInt(pdfId));
+
+            let html = '<div style="background: white; border-radius: 12px; padding: 1.5rem;">';
+            html += `<h3 style="margin-bottom: 1rem;">${pdf.name} - All Versions</h3>`;
+
+            if (pdfChanges.length === 0) {
+                html += '<p>No changelog entries yet.</p>';
+            } else {
+                const versions = [...new Set(pdfChanges.map(c => c.version))].sort().reverse();
+                versions.forEach(v => {
+                    const entries = pdfChanges.filter(c => c.version === v);
+                    html += `<div style="margin-bottom: 2rem;"><h4 style="color: #e74c3c; margin-bottom: 1rem;">Version ${v}</h4>`;
+                    entries.forEach(e => {
+                        const typeLabel = { added: '✨', fixed: '🐛', changed: '♻️', removed: '🗑️' }[e.type];
+                        html += `<div style="margin-bottom: 0.5rem;">• ${typeLabel} ${e.text}</div>`;
+                    });
+                    html += '</div>';
+                });
+            }
+            html += '</div>';
+
+            document.getElementById('versionsList').innerHTML = html;
+        }
+
+        // Utils
+        function savePDFs() {
+            try {
+                localStorage.setItem('dogpen_pdfs', JSON.stringify(pdfs));
+                return true;
+            } catch (e) {
+                toast('Storage is full - this PDF is too large to keep in the browser.');
+                return false;
+            }
+        }
+
+        function saveChangelogs() {
+            localStorage.setItem('dogpen_changelogs', JSON.stringify(changelogs));
+        }
+
+        function updateStats() {
+            document.getElementById('pdfCount').textContent = pdfs.length;
+            document.getElementById('changeCount').textContent = changelogs.length;
+            let totalSize = pdfs.reduce((sum, p) => sum + (p.size || 0), 0);
+            document.getElementById('totalSize').textContent = (totalSize / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        // Initialize
+        if (darkMode) document.body.classList.add('dark-mode');
+        renderPDFs();
+        renderChangelog();
+        updateStats();
+    </script>
+</body>
+</html>
