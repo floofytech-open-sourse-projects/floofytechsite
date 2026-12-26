@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dark Floof VI — The Silent Hall</title>
+<style>
+  :root { color-scheme: dark; --ink:#c9c2b0; --dim:#6d6858; --gold:#d8b36a; --blood:#c4574a; --moss:#8fb07a; --bg:#0b0b0c; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Courier New", monospace; font-size: 15px;
+    height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+    padding: env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);
+    transition: background 0.4s;
+  }
+  body::after {
+    content: ""; position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.85) 100%);
+    opacity: 0.6; transition: opacity 0.6s;
+  }
+  body.d3 { background: #100d0b; }
+  body.d6 { background: #140708; }
+  body.d9 { background: #050000; }
+  body.d6::after, body.d9::after { opacity: 1; }
+  body.d6 #log, body.d9 #log { animation: jitter 0.12s infinite steps(2); }
+  body.d9 #log { text-shadow: 1px 0 rgba(255,0,0,0.6), -1px 0 rgba(0,160,255,0.5); }
+  @keyframes jitter { 0% { transform: translateX(0); } 50% { transform: translateX(1px); } 100% { transform: translateX(-1px); } }
+  #hud { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #2a2823; color: #8f8a7a; position: relative; z-index: 1; }
+  #hud b { color: var(--gold); font-weight: normal; }
+  #dreadbar { width: 90px; height: 8px; border: 1px solid #3a372f; position: relative; }
+  #dreadfill { height: 100%; width: 0; background: linear-gradient(90deg, #4a4030, var(--blood)); transition: width 0.4s; }
+  #log { flex: 1; overflow-y: auto; padding: 12px 14px; white-space: pre-wrap; line-height: 1.5; position: relative; z-index: 1; }
+  .dim { color: var(--dim); } .warn { color: var(--blood); } .good { color: var(--moss); } .gold { color: var(--gold); }
+  .title { color: var(--gold); font-size: 18px; letter-spacing: 2px; }
+  #formrow { display: flex; border-top: 1px solid #2a2823; position: relative; z-index: 1; }
+  #prompt { color: var(--gold); padding: 10px 0 10px 14px; }
+  #input { flex: 1; background: transparent; border: 0; color: #e8e1cc; font: inherit; padding: 10px; outline: none; }
+  #quick { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 14px 10px; position: relative; z-index: 1; }
+  #quick button, #restart {
+    background: transparent; border: 1px solid #3a372f; color: #8f8a7a;
+    font: inherit; font-size: 13px; padding: 5px 9px; cursor: pointer;
+  }
+  #quick button:hover, #restart:hover { color: var(--gold); border-color: var(--gold); }
+  #restart { margin-left: auto; }
+  .flash { animation: flash 0.5s; }
+  @keyframes flash { 0% { background: rgba(196,87,74,0.35); } 100% { background: transparent; } }
+</style>
+</head>
+<body>
+<div id="hud">
+  <span>HP <b id="hp">-</b></span>
+  <span>Room <b id="room">-</b></span>
+  <span>Dread <span id="dreadbar"><span id="dreadfill"></span></span></span>
+  <span>Fracture <b id="fracture">-</b></span>
+  <span>Gun <b id="gun">None</b></span>
+  <span>Scraps <b id="scraps">-</b></span>
+  <button id="restart" type="button">Restart</button>
+</div>
+<div id="log"></div>
+<div id="quick"></div>
+<div id="formrow">
+  <span id="prompt">&gt;</span>
+  <input id="input" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command">
+</div>
+
+<script>
+(() => {
+  const logEl = document.getElementById("log");
+  const input = document.getElementById("input");
+  const body = document.body;
+  const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+  // ---------- WORLD ----------
+  const ROOMS = {
+    lobby: { name: "Main Lobby", desc: "Dust turns in the light from broken skylights. A flag lies across the marble like something that was shot down. A velvet rope sags between brass posts that no one has polished in years.",
+      exits: { n: "hall_wwi", e: "gift_shop", s: "cloakroom" }, items: ["scraps"],
+      ambient: ["Somewhere below, a radiator knocks three times.", "The echo of your footsteps arrives a beat late."] },
+    gift_shop: { name: "Gift Shop", desc: "Postcards rot in spinning racks. Plastic helmets are stacked in a pyramid that has half collapsed. The cash register is open and holds one folded note: 'WE WILL BE RIGHT BACK.'",
+      exits: { w: "lobby", n: "vault_stair", e: "medals" }, items: ["scraps", "bandage"],
+      ambient: ["A postcard slides off its rack by itself."] },
+    cloakroom: { name: "Cloakroom", desc: "Rows of empty hooks. A line of greatcoats sways gently, though there is no draft. Under the last coat, a gun case lies open, lined with foam shaped like a rifle.",
+      exits: { n: "lobby", e: "archive" }, items: ["gun"], ambient: ["The coats stop swaying when you look at them."] },
+    archive: { name: "Document Archive", desc: "Filing cabinets hang open and every drawer is empty except the last. A typed memo is pinned to the wall: 'DO NOT OPEN THE LOWER HALL. THE GENERAL HAS ASKED THAT WE STOP LISTENING TO IT.'",
+      exits: { w: "cloakroom", s: "photo_hall" }, items: ["scraps", "pin"],
+      ambient: ["A file drawer slides shut behind you."] },
+    hall_wwi: { name: "WWI Trench Hall", desc: "A recreated trench runs the length of the room. The sandbags have been torn open from the inside. The mud is fresh, and it is shaped like handprints.",
+      exits: { s: "lobby", e: "hall_wwii", n: "mannequin_gallery" }, items: ["ammo"],
+      ambient: ["Mud drips from the ceiling, one drop at a time."] },
+    hall_wwii: { name: "WWII Hangar", desc: "A retired fighter plane hangs from wires. Its cockpit glass is cracked, and the pilot dummy inside has turned its head toward the door.",
+      exits: { w: "hall_wwi", s: "radio_room", n: "uniform_room" }, items: ["bandage"],
+      ambient: ["The plane creaks, as if it wants to take off."] },
+    uniform_room: { name: "Uniform Room", desc: "Mannequins in uniforms from six decades stand in neat rows. Their heads are tilted, all in the same direction, as if listening to one speaker in the room.",
+      exits: { s: "hall_wwii", e: "medals" }, items: ["ammo", "scraps"],
+      ambient: ["One mannequin's wooden fingers flex, then go still."] },
+    medals: { name: "Medal Case", desc: "Glass cases hold ribbons and medals. One case is empty and its velvet is warm. A brass medal sits on the floor beside it, engraved: 'FOR STAYING.'",
+      exits: { w: "uniform_room", s: "gift_shop" }, items: ["scraps", "medal"],
+      ambient: ["The velvet is still warm when you touch it."] },
+    mannequin_gallery: { name: "Mannequin Gallery", desc: "Soldier figures line the walls, all facing inward. Through the wood of their chests you can hear faint breathing, in and out, in time with yours.",
+      exits: { s: "hall_wwi", e: "radio_room" }, items: ["ammo"],
+      ambient: ["You hear your own breathing come back from the wall."] },
+    radio_room: { name: "Radio Room", desc: "A cracked radio hisses on a metal desk. Between bursts of static, a child counts down from ten, very slowly. A tuning dial is stuck between two numbers. Scratched into the desk: 'TUNE TO THE YEAR HE CAME BACK.'",
+      exits: { n: "hall_wwii", w: "mannequin_gallery", s: "photo_hall" }, items: ["bandage"], radio: true,
+      ambient: ["The child's voice has reached three. It was at ten a minute ago."] },
+    photo_hall: { name: "Photograph Hall", desc: "Black and white faces watch from every wall. Several frames are blank, their faces scratched away. On the back of one photograph, in pencil: 'Ray, 1944. He is still counting.'",
+      exits: { n: "archive", e: "radio_room", s: "lower_hall" }, items: ["ammo", "photo"],
+      ambient: ["Every face you look at seems to have moved slightly closer to the glass."] },
+    lower_hall: { name: "Lower Hall", desc: "The lights stop here. The floor is cold stone, and the air smells of gun oil and lilies. A steel door at the far end is marked: ARMORY. RESTRICTED. A brass keyhole gleams at its center.",
+      exits: { n: "photo_hall", e: "armory" }, items: ["bandage"], lock: { to: "armory", needs: "key" },
+      ambient: ["Somewhere past the door, someone is cleaning a rifle, slowly."] },
+    armory: { name: "The Armory", desc: "Rifles rest in racks, every barrel angled at the center of the room. A pair of old general's boots sits on a table, and nobody is wearing them. Something has been polishing the floor around them.",
+      exits: { w: "lower_hall", n: "vault_stair" }, items: ["ammo", "scraps"],
+      ambient: ["The rifle barrels turn a few degrees as you pass."] },
+    vault_stair: { name: "Vault Stair", desc: "A spiral staircase leads up to a steel door. Chalk on the door reads: THE SILENT HALL. WHAT WAS SAID STAYS HERE.",
+      exits: { s: "gift_shop", w: "armory", n: "silent_hall" }, items: [],
+      ambient: ["Chalk dust falls from the door, like someone is knocking from inside."] },
+    silent_hall: { name: "The Silent Hall", desc: "A single spotlight shines on an empty pedestal. Everything else is dark. There is no sound at all, which is worse than any sound would be.", exits: { s: "vault_stair" }, items: [], boss: true, ambient: [] }
+  };
+
+  const ITEM_INFO = {
+    scraps: "scraps", bandage: "bandage", ammo: "rounds", gun: "gun", pin: "a pinned memo", photo: "a photograph", medal: "a brass medal", key: "a brass key"
+  };
+
+  // ---------- STATE ----------
+  let S, combat = null, radioSolved = false, radioAttempts = 0;
+
+  function fresh() {
+    return { room: "lobby", hp: 12, maxHp: 12, dread: 0, fracture: 0,
+      gun: null, ammo: 0, scraps: 0, bandages: 0, inv: { pin: false, photo: false, medal: false, key: false },
+      visited: {}, bossDefeated: false, over: false, turns: 0, mercy: false, witness: false };
+  }
+
+  // ---------- OUTPUT ----------
+  function say(text, cls) {
+    const d = document.createElement("div");
+    if (cls) d.className = cls;
+    d.textContent = text;
+    logEl.appendChild(d);
+    logEl.scrollTop = logEl.scrollHeight;
+    return d;
+  }
+  function gap() { say(""); }
+  function flashLog() { logEl.classList.remove("flash"); void logEl.offsetWidth; logEl.classList.add("flash"); }
+
+  function updateHud() {
+    document.getElementById("hp").textContent = S.hp + " / " + S.maxHp;
+    document.getElementById("room").textContent = ROOMS[S.room].name;
+    document.getElementById("fracture").textContent = S.fracture;
+    document.getElementById("gun").textContent = S.gun ? S.gun + " (" + S.ammo + ")" : "None";
+    document.getElementById("scraps").textContent = S.scraps;
+    document.getElementById("dreadfill").style.width = (S.dread * 10) + "%";
+    body.classList.remove("d3", "d6", "d9");
+    if (S.dread >= 9) body.classList.add("d9");
+    else if (S.dread >= 6) body.classList.add("d6");
+    else if (S.dread >= 3) body.classList.add("d3");
+    renderQuick();
+  }
+
+  function renderQuick() {
+    const q = document.getElementById("quick");
+    q.innerHTML = "";
+    const add = (label, cmd) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = label;
+      b.addEventListener("click", () => { handle(cmd); input.focus(); });
+      q.appendChild(b);
+    };
+    if (S.over) { add("Restart", "restart"); return; }
+    if (combat) {
+      if (combat.boss) { add("Fight", "fight"); if (S.scraps >= 5) add("Pay 5 scraps", "pay"); }
+      else add("Fight", "fight");
+      if (!combat.boss) add("Flee", "flee");
+      if (S.bandages > 0) add("Bandage", "bandage");
+      return;
+    }
+    add("Look", "look"); add("Take", "take"); add("Status", "status");
+    const r = ROOMS[S.room];
+    for (const d of Object.keys(r.exits)) add("Go " + ({n:"north",s:"south",e:"east",w:"west"})[d], d);
+    if (S.bandages > 0) add("Bandage", "bandage");
+    if (ROOMS[S.room].radio && !radioSolved) add("Tune", "tune");
+  }
+
+  function describeRoom() {
+    const r = ROOMS[S.room];
+    gap();
+    say(r.name.toUpperCase(), "gold");
+    say(r.desc);
+    const dirs = Object.keys(r.exits).map(d => ({n:"north",s:"south",e:"east",w:"west"})[d]);
+    say("Exits: " + dirs.join(", "), "dim");
+    if (r.ambient.length && S.dread >= 2 && Math.random() < 0.6) say(pick(r.ambient), "dim");
+    if (S.dread >= 6 && Math.random() < 0.4) say(pick(["Something moves at the edge of your vision and is gone.", "Your reflection in the glass does not blink.", "You hear footsteps behind you. They stop when you stop."]), "warn");
+  }
+
+  // ---------- DREAD ----------
+  function addDread(n) {
+    const before = S.dread;
+    S.dread = Math.min(10, S.dread + n);
+    if (S.dread >= 8 && S.fracture < 3 && Math.random() < 0.25) {
+      S.fracture++;
+      say(pick(["Your reflection blinks half a second late.", "For a moment your shadow is facing the wrong way.", "The room flickers, and the wall is where the door used to be."]) + " (Fracture " + S.fracture + ")", "warn");
+      flashLog();
+    }
+    if (before < 6 && S.dread >= 6) { say("Your hands are shaking. The museum is getting into your head.", "warn"); flashLog(); }
+  }
+
+  // ---------- ROOM ENTRY / AMBUSH ----------
+  function enter(id) {
+    S.room = id;
+    if (ROOMS[id].boss && !S.bossDefeated) return bossIntro();
+    const first = !S.visited[id];
+    S.visited[id] = true;
+    describeRoom();
+    if (first) maybeAmbush();
+    updateHud();
+  }
+
+  const FOES = [
+    { name: "a grey-faced reenactor", hp: 5, dmg: [1, 3], lore: "He wears a uniform that is wet from the inside and salutes you, slowly." },
+    { name: "a mannequin soldier", hp: 7, dmg: [2, 4], lore: "It moves in a jolt, one joint at a time, and it is breathing." },
+    { name: "a headless dispatch rider", hp: 9, dmg: [2, 5], lore: "He holds his own head under one arm and it is still whispering coordinates." }
+  ];
+
+  function maybeAmbush() {
+    if (ROOMS[S.room].boss) return;
+    const chance = 0.25 + S.dread * 0.05;
+    if (Math.random() < chance) {
+      const tier = S.dread >= 7 ? 2 : S.dread >= 3 ? 1 : 0;
+      const foe = FOES[Math.min(FOES.length - 1, tier + (Math.random() < 0.3 ? 1 : 0))];
+      startCombat(foe);
+    }
+  }
+
+  function startCombat(foe) {
+    combat = { name: foe.name, hp: foe.hp + Math.floor(S.dread / 4), dmg: foe.dmg, boss: false };
+    say("A figure steps out of the shadows: " + foe.name + ". " + foe.lore, "warn");
+    flashLog();
+    say("'fight' to strike, 'bandage' to patch up, 'flee' to run.", "dim");
+    updateHud();
+  }
+
+  // ---------- COMBAT ----------
+  function playerAttack() {
+    if (!combat) return say("There is nothing to fight here.", "dim");
+    let dmg, crit = false;
+    if (S.gun && S.ammo > 0) {
+      S.ammo--;
+      dmg = rand(4, 6);
+      crit = Math.random() < 0.2;
+      if (crit) dmg += 3;
+      say("You fire the " + S.gun + ". " + (crit ? "Headshot! " : "") + "Hit for " + dmg + ".", crit ? "gold" : undefined);
+    } else {
+      dmg = rand(1, 3);
+      say("You swing whatever is in your hands. Hit for " + dmg + ".");
+    }
+    combat.hp -= dmg;
+    if (combat.hp <= 0) return defeatFoe();
+    foeStrike();
+  }
+
+  function defeatFoe() {
+    say("The " + combat.name + " comes apart into dust and cloth.", "good");
+    const loot = rand(1, 3);
+    S.scraps += loot;
+    say("You salvage " + loot + " scraps.");
+    addDread(-1);
+    combat = null;
+    updateHud();
+  }
+
+  function foeStrike() {
+    const dmg = rand(combat.dmg[0], combat.dmg[1]) + (S.dread >= 7 ? 1 : 0);
+    S.hp -= dmg;
+    say(pick(["It lashes out", "It catches you", "It drives into you"]) + " for " + dmg + " damage.", "warn");
+    addDread(1);
+    flashLog();
+    checkDeath();
+    updateHud();
+  }
+
+  function checkDeath() {
+    if (S.hp <= 0 && !S.over) {
+      S.over = true; combat = null;
+      gap();
+      say("The lights go out. The museum keeps one more exhibit.", "warn");
+      say("You are now on display. Ending: THE EXHIBIT.", "dim");
+      say("Type 'restart' to try again.", "dim");
+      updateHud();
+    }
+  }
+
+  // ---------- RADIO PUZZLE ----------
+  function tuneRadio(arg) {
+    if (!ROOMS[S.room].radio) return say("There is no radio here.", "dim");
+    if (radioSolved) return say("The radio is quiet now. The child has stopped counting.", "dim");
+    if (!arg) return say("Tune to what? Try 'tune <year>'.", "dim");
+    radioAttempts++;
+    if (arg === "1944") {
+      radioSolved = true;
+      say("The dial locks. The static clears, and a boy's voice comes through, very close.", "good");
+      say("'Ray. Ray, don't go in the Armory. Take the medal. Go to the Silent Hall and stay quiet.'", "gold");
+      say("A brass key slides out of the speaker grille.", "good");
+      S.inv.key = true; S.inv.medal = S.inv.medal || false;
+      say("You pocket a brass key.", "gold");
+      addDread(-2);
+      updateHud();
+      return;
+    }
+    addDread(1);
+    say(pick(["The dial jumps to a wall of static.", "The child's count skips ahead.", "Someone behind you whispers the number back, wrong."]) + " Keep looking.", "dim");
+    if (radioAttempts % 3 === 0) say("The static gets louder the more you guess.", "warn");
+    updateHud();
+  }
+
+  // ---------- BOSS ----------
+  function bossIntro() {
+    gap();
+    say("THE SILENT HALL", "gold");
+    say("A man in a faded general's coat stands on the pedestal. His face is a smooth plaster mask, still wet.");
+    say("'Every exhibit needs a guard,' he says, in a voice like a radio left on in an empty house. 'Pay me, or prove you can take what you want.'");
+    say("'pay' to offer 5 scraps. 'fight' to begin. Or try 'mercy' and see what it costs you.", "dim");
+    combat = { name: "The General", hp: 22, dmg: [3, 6], boss: true };
+    S.room = "silent_hall";
+    S.visited["silent_hall"] = true;
+    updateHud();
+  }
+
+  function bossStrike() {
+    const dmg = rand(3, 6) + (S.dread >= 8 ? 2 : 0);
+    S.hp -= dmg;
+    say("The General brings his rifle stock down for " + dmg + " damage.", "warn");
+    addDread(2);
+    flashLog();
+    checkDeath();
+  }
+
+  function bossFight() {
+    let dmg;
+    if (S.gun && S.ammo > 0) {
+      S.ammo--;
+      dmg = rand(5, 8);
+      say("You fire the " + S.gun + " into the mask. Hit for " + dmg + ".");
+    } else {
+      dmg = rand(2, 4);
+      say("You charge with bare hands. Hit for " + dmg + ".");
+    }
+    combat.hp -= dmg;
+    if (combat.hp <= 0) return bossDefeat();
+    bossStrike();
+    updateHud();
+  }
+
+  function bossDefeat() {
+    S.bossDefeated = true; S.over = true; combat = null;
+    gap();
+    say("The mask cracks, and the spotlight goes out.", "good");
+    if (S.inv.medal && S.inv.key) {
+      S.witness = true;
+      say("You hold up the brass medal and the General freezes. Under the plaster, you see a young face, looking back at you with relief.", "gold");
+      say("Ending: THE WITNESS. You leave with the truth, and the child can finally stop counting.", "good");
+    } else {
+      say("Behind the pedestal a door you had not noticed opens onto grey daylight.", "good");
+      say("Ending: THE SURVIVOR. You get out, and you will not be able to stop hearing the count.", "good");
+    }
+    say("Type 'restart' to play again.", "dim");
+    updateHud();
+  }
+
+  // ---------- COMMANDS ----------
+  const DIR = { n:"n", north:"n", s:"s", south:"s", e:"e", east:"e", w:"w", west:"w" };
+
+  function handle(raw) {
+    const text = raw.trim();
+    const cmd = text.toLowerCase();
+    if (!cmd) return;
+    say("> " + text, "dim");
+    if (cmd === "restart") return reset();
+    if (S.over) return say("The game is over. Type 'restart'.", "dim");
+
+    if (cmd === "help") return say("Commands: north/south/east/west (or n/s/e/w), look, take, bandage, fight, flee, tune <year>, pay, mercy, status, restart.", "dim");
+    if (cmd === "status") return say("HP " + S.hp + "/" + S.maxHp + " | dread " + S.dread + " | fracture " + S.fracture + " | scraps " + S.scraps + " | bandages " + S.bandages + " | gun " + (S.gun || "none") + " (" + S.ammo + " rounds) | key " + (S.inv.key ? "yes" : "no") + " | medal " + (S.inv.medal ? "yes" : "no"));
+
+    if (combat && combat.boss) {
+      if (cmd === "pay") {
+        if (S.scraps < 5) return say("You do not have 5 scraps.", "dim");
+        S.scraps -= 5; S.mercy = true;
+        say("You drop five scraps on the pedestal. The General turns his head, and for a moment he sounds almost sad.", "gold");
+        say("'Not everyone who pays leaves.' He does not step aside. He just stops moving.", "dim");
+        bossStrike(); updateHud(); return;
+      }
+      if (cmd === "mercy") {
+        if (!S.inv.medal) return say("You have nothing to show him. He is waiting.", "dim");
+        S.mercy = true; combat.hp = 0;
+        say("You lift the brass medal. 'FOR STAYING.' The General kneels.", "gold");
+        return bossDefeat();
+      }
+      if (cmd === "fight") return bossFight();
+      if (cmd === "bandage") return useBandage();
+      return say("The General waits. Try 'fight', 'pay', 'mercy', or 'bandage'.", "dim");
+    }
+
+    if (combat) {
+      if (cmd === "fight") return playerAttack();
+      if (cmd === "flee") return flee();
+      if (cmd === "bandage") return useBandage();
+      return say("The " + combat.name + " is right in front of you. Try 'fight', 'bandage', or 'flee'.", "dim");
+    }
+
+    if (cmd.startsWith("tune")) return tuneRadio(cmd.slice(4).trim());
+    if (cmd === "look") return describeRoom();
+    if (cmd === "bandage") return useBandage();
+    if (cmd === "take" || cmd === "get" || cmd === "take all") return takeItems();
+    if (DIR[cmd]) return move(DIR[cmd]);
+    if (cmd.startsWith("go ") && DIR[cmd.slice(3).trim()]) return move(DIR[cmd.slice(3).trim()]);
+    say("You can't do that here. Type 'help' for commands.", "dim");
+  }
+
+  function takeItems() {
+    const r = ROOMS[S.room];
+    if (!r.items.length) return say("Nothing else here.", "dim");
+    for (const item of r.items) {
+      if (item === "scraps") { const n = rand(1, 3); S.scraps += n; say("You pocket " + n + " scraps."); }
+      if (item === "bandage") { S.bandages++; say("You find a bandage."); }
+      if (item === "ammo") { S.ammo += 6; say("You find 6 rounds."); }
+      if (item === "gun") { S.gun = "Saiga 12"; S.ammo += 4; say("You take a Saiga 12 and 4 rounds. The stock is still warm.", "gold"); }
+      if (item === "pin") { S.inv.pin = true; say("You take the pinned memo. Its last line has been underlined twice in red."); }
+      if (item === "photo") { S.inv.photo = true; say("You take a photograph: 'Ray, 1944.'"); }
+      if (item === "medal") { S.inv.medal = true; say("You take the brass medal, 'FOR STAYING.' It is heavier than it should be.", "gold"); }
+    }
+    r.items = [];
+    updateHud();
+  }
+
+  function move(d) {
+    const r = ROOMS[S.room];
+    const target = r.exits[d];
+    if (!target) return say("You cannot go that way.", "dim");
+    const dest = ROOMS[target];
+    if (dest.lock) {
+      if (!S.inv.key) return say("A steel door with a keyhole. It is locked, and something on the other side is waiting for you to try again.", "warn");
+    }
+    if (target === "silent_hall" && S.hp < 4 && !S.bossDefeated) return say("Your legs will not carry you up there yet. Bandage first.", "warn");
+    addDread(state_dread_step(S.room));
+    enter(target);
+  }
+  function state_dread_step(room) { return room === "lower_hall" || room === "archive" ? 2 : 1; }
+
+  function useBandage() {
+    if (S.bandages <= 0) return say("No bandages left.", "dim");
+    S.bandages--;
+    const heal = 5;
+    S.hp = Math.min(S.maxHp, S.hp + heal);
+    say("You bind your wounds. +" + heal + " HP.", "good");
+    if (combat) foeStrike();
+    updateHud();
+  }
+
+  function flee() {
+    if (Math.random() < 0.5) {
+      say("You slip away into the dark.", "good");
+      combat = null;
+      addDread(1);
+      updateHud();
+    } else {
+      say("You fail to get clear.", "warn");
+      foeStrike();
+    }
+  }
+
+  // ---------- START ----------
+  function reset() {
+    S = fresh();
+    combat = null; radioSolved = false; radioAttempts = 0;
+    ROOMS.radio_room.items = ["bandage"];
+    for (const k of Object.keys(ROOMS)) if (k !== "radio_room") ROOMS[k].items = ROOMS[k].items; // no-op keep
+    logEl.innerHTML = "";
+    say("DARK FLOOF VI", "title");
+    say("THE SILENT HALL", "title");
+    say("The war museum closed years ago. Someone is still keeping the exhibits, and they have been waiting for a visitor.", "dim");
+    say("Type 'help' for commands. Start in the Cloakroom if you want something to fight with.", "dim");
+    S.visited.lobby = true;
+    say(ROOMS.lobby.desc);
+    say("Exits: north, east, south", "dim");
+    updateHud();
+    input.focus();
+  }
+
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      const v = input.value; input.value = "";
+      handle(v);
+    }
+  });
+  document.getElementById("restart").addEventListener("click", reset);
+
+  reset();
+})();
+</script>
+</body>
+</html>
